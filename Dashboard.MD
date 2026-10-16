@@ -1,4 +1,7 @@
 # Populate FSA Account Balance on Dashboard
+- User views their FSA account balance (total, spent, remaining) history in dashboard
+- FSA annual deadline notification, including approved grace period, in dashboard (e.g., $500 expires in 30 days)
+
 
 ## ADR:
 ADR-001: Display available FSA historical balance only up to 3 years on the Dashboard interface
