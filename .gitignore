@@ -1,8 +1,20 @@
+# Python virtual environments
 .venv/
-__pycache__/
-.pytest_cache/
-.env
-.DS_Store
+venv/
 
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Test coverage
+.coverage
+
+# Environment variables
+.env
+
+# Editor settings
 .vscode/
+
+# macOS files
 .DS_Store
