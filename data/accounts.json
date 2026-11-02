@@ -1,0 +1,307 @@
+{
+  "accounts": [
+    {
+      "depositAccount": {
+        "accountId": "FSA001",
+        "accountNumberDisplay": "****4821",
+        "status": "OPEN",
+        "currency": {
+          "currencyCode": "USD"
+        },
+        "carewise": {
+          "userId": "u00122344",
+          "planYears": [
+            {
+              "planYearId": "FSA001-2022",
+              "year": 2022,
+              "totalAmount": "1500.00",
+              "startDate": "2022-01-01",
+              "endDate": "2022-12-31",
+              "gracePeriod": null,
+              "budgets": []
+            },
+            {
+              "planYearId": "FSA001-2023",
+              "year": 2023,
+              "totalAmount": "1800.00",
+              "startDate": "2023-01-01",
+              "endDate": "2023-12-31",
+              "gracePeriod": null,
+              "budgets": []
+            },
+            {
+              "planYearId": "FSA001-2024",
+              "year": 2024,
+              "totalAmount": "2000.00",
+              "startDate": "2024-01-01",
+              "endDate": "2024-12-31",
+              "gracePeriod": null,
+              "budgets": []
+            },
+            {
+              "planYearId": "FSA001-2025",
+              "year": 2025,
+              "totalAmount": "2000.00",
+              "startDate": "2025-01-01",
+              "endDate": "2025-12-31",
+              "gracePeriod": null,
+              "budgets": []
+            },
+            {
+              "planYearId": "FSA001-2026",
+              "year": 2026,
+              "totalAmount": "2000.00",
+              "startDate": "2026-01-01",
+              "endDate": "2026-12-31",
+              "gracePeriod": null,
+              "budgets": [
+                {
+                  "budgetId": "b-fsa001-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa001-devices",
+                  "categoryId": "c-devices",
+                  "categoryName": "Medical devices",
+                  "budgetAmount": "200.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa001-firstaid",
+                  "categoryId": "c-firstaid",
+                  "categoryName": "First aid",
+                  "budgetAmount": "100.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa001-mental",
+                  "categoryId": "c-mental",
+                  "categoryName": "Mental health",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa001-other",
+                  "categoryId": "c-other",
+                  "categoryName": "Other",
+                  "budgetAmount": "100.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa001-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa001-vision",
+                  "categoryId": "c-vision",
+                  "categoryName": "Vision",
+                  "budgetAmount": "250.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "depositAccount": {
+        "accountId": "FSA002",
+        "accountNumberDisplay": "****7730",
+        "status": "OPEN",
+        "currency": {
+          "currencyCode": "USD"
+        },
+        "carewise": {
+          "userId": "u00122344",
+          "planYears": [
+            {
+              "planYearId": "FSA002-2025",
+              "year": 2025,
+              "totalAmount": "1500.00",
+              "startDate": "2025-01-01",
+              "endDate": "2025-12-31",
+              "gracePeriod": null,
+              "budgets": []
+            },
+            {
+              "planYearId": "FSA002-2026",
+              "year": 2026,
+              "totalAmount": "2500.00",
+              "startDate": "2026-01-01",
+              "endDate": "2026-12-31",
+              "gracePeriod": {
+                "startDate": "2027-01-01",
+                "endDate": "2027-03-31"
+              },
+              "budgets": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "depositAccount": {
+        "accountId": "FSA003",
+        "accountNumberDisplay": "****1156",
+        "status": "OPEN",
+        "currency": {
+          "currencyCode": "USD"
+        },
+        "carewise": {
+          "userId": "u98765252",
+          "planYears": [
+            {
+              "planYearId": "FSA003-2025",
+              "year": 2025,
+              "totalAmount": "1200.00",
+              "startDate": "2025-01-01",
+              "endDate": "2025-12-31",
+              "gracePeriod": null,
+              "budgets": []
+            },
+            {
+              "planYearId": "FSA003-2026",
+              "year": 2026,
+              "totalAmount": "1000.00",
+              "startDate": "2026-01-01",
+              "endDate": "2026-12-31",
+              "gracePeriod": null,
+              "budgets": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "depositAccount": {
+        "accountId": "FSA004",
+        "accountNumberDisplay": "****9042",
+        "status": "OPEN",
+        "currency": {
+          "currencyCode": "USD"
+        },
+        "carewise": {
+          "userId": "u98765252",
+          "planYears": [
+            {
+              "planYearId": "FSA004-2026",
+              "year": 2026,
+              "totalAmount": "500.00",
+              "startDate": "2026-01-01",
+              "endDate": "2026-12-31",
+              "gracePeriod": null,
+              "budgets": []
+            }
+          ]
+        }
+      }
+    },
+    {
+      "depositAccount": {
+        "accountId": "FSA005",
+        "accountNumberDisplay": "****3318",
+        "status": "OPEN",
+        "currency": {
+          "currencyCode": "USD"
+        },
+        "carewise": {
+          "userId": "u00456781",
+          "planYears": [
+            {
+              "planYearId": "FSA005-2026",
+              "year": 2026,
+              "totalAmount": "800.00",
+              "startDate": "2026-01-01",
+              "endDate": "2026-12-31",
+              "gracePeriod": null,
+              "budgets": [
+                {
+                  "budgetId": "b-fsa005-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "500.00",
+                  "alertThreshold": "90.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "depositAccount": {
+        "accountId": "FSA006",
+        "accountNumberDisplay": "****5504",
+        "status": "CLOSED",
+        "currency": {
+          "currencyCode": "USD"
+        },
+        "carewise": {
+          "userId": "u00456781",
+          "planYears": [
+            {
+              "planYearId": "FSA006-2022",
+              "year": 2022,
+              "totalAmount": "600.00",
+              "startDate": "2022-01-01",
+              "endDate": "2022-12-31",
+              "gracePeriod": null,
+              "budgets": []
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "carewise": {
+    "users": [
+      {
+        "userId": "u00122344",
+        "name": "Maria Santos",
+        "username": "maria",
+        "email": "maria@example.com"
+      },
+      {
+        "userId": "u00456781",
+        "name": "Linda Chen",
+        "username": "linda",
+        "email": "linda@example.com"
+      },
+      {
+        "userId": "u00789120",
+        "name": "Sam Nguyen",
+        "username": "sam",
+        "email": "sam@example.com"
+      },
+      {
+        "userId": "u98765252",
+        "name": "Jordan Lee",
+        "username": "jordan",
+        "email": "jordan@example.com"
+      }
+    ]
+  }
+}
