@@ -1,0 +1,59 @@
+"""BudgetService (Pure Fabrication): authorization, persistence order and alert creation."""
+from __future__ import annotations
+
+from datetime import date
+from decimal import Decimal
+
+from .domain import AlertType, BudgetAlert, CategoryBudget, SpendingCategory
+from .repositories import AlertRepository, BudgetRepository, FSARepository
+
+
+class BudgetService:
+    def __init__(self, accounts: FSARepository, budgets: BudgetRepository,
+                 alerts: AlertRepository, today=date.today) -> None:
+        self._accounts = accounts
+        self._budgets = budgets
+        self._alerts = alerts
+        self._today = today
+
+    def _authorize(self, user_id: str, account_id: str) -> None:
+        account = self._accounts.find_account(account_id)
+        if account is None or not account.is_managed_by(user_id):
+            raise PermissionError("user may not manage budgets for this account")
+
+    def create_budget(self, user_id: str, account_id: str, category: SpendingCategory,
+                      amount: Decimal, alert_threshold: Decimal,
+                      start_date: date, end_date: date) -> CategoryBudget:
+        self._authorize(user_id, account_id)                       # Rule 5 first
+        budget = CategoryBudget(account_id, category, amount, alert_threshold,
+                                start_date, end_date)              # Rules 1, 2
+        return self._budgets.save(budget)                          # save is last
+
+    def update_budget(self, user_id: str, budget_id: str, amount: Decimal,
+                      alert_threshold: Decimal) -> CategoryBudget:
+        budget = self._budgets.find_by_id(budget_id)
+        if budget is None:
+            raise LookupError(f"budget {budget_id} not found")
+        self._authorize(user_id, budget.account_id)
+        budget.update_budget(amount, alert_threshold)
+        self._alerts.resolve_active(budget.budget_id)   # D2 fix: a changed budget starts a new crossing
+        return self._budgets.save(budget)
+
+    def evaluate_budget(self, budget: CategoryBudget,
+                        amount_spent: Decimal) -> BudgetAlert | None:
+        if amount_spent < 0:
+            raise ValueError("amount spent cannot be negative")
+        if budget.is_exceeded(amount_spent):
+            alert_type = AlertType.EXCEEDED
+        elif budget.is_threshold_reached(amount_spent):
+            alert_type = AlertType.THRESHOLD_REACHED
+        else:
+            return None
+        if self._already_alerted(budget, alert_type):     # I4: one alert per crossing
+            return None
+        alert = BudgetAlert(budget.budget_id, alert_type, self._today(), amount_spent)
+        return self._alerts.save(alert)
+
+    def _already_alerted(self, budget: CategoryBudget, alert_type: AlertType) -> bool:
+        return any(a.alert_type is alert_type and a.alert_status == "active"
+                   for a in self._alerts.find_for_budget(budget.budget_id))
