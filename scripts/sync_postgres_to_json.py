@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "backend"))
 
 from carewise.data.database import PsycopgConnection  # noqa: E402
 from carewise.data.json_export import export_accounts, export_transactions  # noqa: E402

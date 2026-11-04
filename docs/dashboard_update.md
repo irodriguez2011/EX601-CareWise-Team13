@@ -5,14 +5,14 @@ years, deadline notice (including the 90-day grace period) and the category
 budgets with their alert flags. Built from Checkpoint 1 (EX601 Team 13); the
 PDF is the design guide for names, signatures and rules. Every place this code
 differs from it is listed in [Changes from Checkpoint 1](#changes-from-checkpoint-1),
-and each decision has its own record in [`docs/adr/`](docs/adr/README.md).
+and each decision has its own record in [`adr/`](adr/README.md).
 
 ## Setup (macOS, VS Code)
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 pytest                                   # no database server needed (uses data/*.json)
-uvicorn carewise.presentation.api:app --reload --app-dir src
+uvicorn carewise.presentation.api:app --reload --app-dir backend
 ```
 Try http://127.0.0.1:8000/docs, or
 `/api/accounts?user_id=u00122344` then
@@ -21,14 +21,14 @@ Try http://127.0.0.1:8000/docs, or
 ## Layers (Checkpoint 1, Section 6.2)
 | Folder | Contents |
 |---|---|
-| `src/carewise/domain/` | `models.py` entities and rules (incl. `User`), `repositories.py` abstract interfaces, `spending_service.py` |
-| `src/carewise/data/` | `postgres_repositories.py` (all SQL), `json_repositories.py` (cached JSON), `json_export.py`, `database.py` (`DatabaseConnection`, `PsycopgConnection`), `mapping.py` (documents to domain objects, and the FDX layout) |
-| `src/carewise/presentation/` | `dashboard_controller.py`, `dashboard_view.py` (JSON view model), `api.py` (wiring + HTTP) |
+| `backend/carewise/domain/` | `models.py` entities and rules (incl. `User`), `repositories.py` abstract interfaces, `spending_service.py` |
+| `backend/carewise/data/` | `postgres_repositories.py` (all SQL), `json_repositories.py` (cached JSON), `json_export.py`, `database.py` (`DatabaseConnection`, `PsycopgConnection`), `mapping.py` (documents to domain objects, and the FDX layout) |
+| `backend/carewise/presentation/` | `dashboard_controller.py`, `dashboard_view.py` (JSON view model), `api.py` (wiring + HTTP) |
 | `sql/` | `schema.sql` (tables of the dashboard slice), `account.sql` (dummy data) |
 | `data/` | `accounts.json`, `transactions.json`: generated cache in the FDX layout, do not edit by hand |
 | `scripts/` | `sync_postgres_to_json.py` |
-| `docs/adr/` | one decision record per change from Checkpoint 1 |
-| `tests/` | see below |
+| `adr/` | one decision record per change from Checkpoint 1 |
+| `backend/tests/dashboard/` | see below |
 
 ## Data: PostgreSQL -> JSON
 PostgreSQL is the local-dev database (same engine as production). `sql/schema.sql`
@@ -37,7 +37,7 @@ and `sql/account.sql` build it. The API reads the JSON cache by default.
 createdb carewise && psql carewise -f sql/schema.sql -f sql/account.sql
 python scripts/sync_postgres_to_json.py --dsn postgresql://localhost/carewise   # refresh data/*.json
 CAREWISE_BACKEND=postgres CAREWISE_DATABASE_URL=postgresql://localhost/carewise \
-  uvicorn carewise.presentation.api:app --app-dir src                           # API straight from Postgres
+  uvicorn carewise.presentation.api:app --app-dir backend                           # API straight from Postgres
 ```
 Re-run the sync whenever `account.sql` changes. `data/*.json` follows the FDX
 layout (see below); with `CAREWISE_TEST_DSN` set, a test fails if the committed
@@ -54,7 +54,7 @@ User ids are `u` followed by 8 digits, never a name.
 | Sam Nguyen | `u00789120` | none |
 
 ## Tests
-`tests/fsa_dashboard_pytest_cases.py` is the main suite (CFG paths, boundary,
+`backend/tests/dashboard/test_a2_slice.py` is the main suite (CFG paths, boundary,
 edge, black box and white box, plus the budget rules). `test_api.py` is the JSON
 the React page gets, `test_schema.py` the SQL constraints.
 * `pytest` runs on the committed JSON cache and in-memory fakes. No server.
@@ -86,19 +86,19 @@ have it, but differently. **Decision** = a choice the PDF leaves open.
 
 | # | Area | Checkpoint 1 says | This code | Type | ADR |
 |---|---|---|---|---|---|
-| 1 | Source of truth | Checkpoint 1 merges the three slices; `lim_a1_v3.pdf` is the earlier dashboard-only doc (int ids, `evaluate(as_of)`, stored spent/remaining, `show_balance_used`) | Follows Checkpoint 1; `lim_a1_v3.pdf` is used for scope and requirements only | Decision | [001](docs/adr/DASH-ADR-001-source-of-truth.md) |
-| 2 | Alerts | Dashboard lists budgets with alerts (FR-05, FR-09, FR-10); `BudgetAlert` is stored (Nathan's slice) | Deadline notice (FR-03, FR-04) plus read-only `threshold_reached` / `exceeded` flags. Nothing creates or stores alerts | Decision | [002](docs/adr/DASH-ADR-002-alerts-scope.md) |
-| 3 | Other slices' code | Budget editing (`update_budget`), stored `BudgetAlert` and the products entities belong to Nathan's and Isamar's slices | Removed tables `budget_alerts`, `eligible_products`, `planned_purchases`; `CategoryBudget.update_budget()`; `CategoryBudget.status`; `FSAAccount.find_plan_year_by_year()`; `spending_categories` in the JSON cache. Constructor validation (Rules 1 and 2) stays | Removed | [003](docs/adr/DASH-ADR-003-remove-other-slice-code.md) |
-| 4 | Database | `PostgresFSARepository` + `DatabaseConnection`, cached JSON copy (Sections 6.2, 10) | Same. The SQLite stand-in used by the tests was removed; PostgreSQL is the local-dev database; `psycopg` is in `requirements.txt` | Removed | [004](docs/adr/DASH-ADR-004-postgres-local-dev.md) |
-| 5 | Tests | Pytest for domain and backend (Section 10) | `pytest` runs on the JSON cache and fakes with no server; PostgreSQL tests run when `CAREWISE_TEST_DSN` is set | Decision | [005](docs/adr/DASH-ADR-005-test-strategy.md) |
-| 6 | Seed data file | Not named | `sql/account.sql` | Decision | [006](docs/adr/DASH-ADR-006-seed-file-name.md) |
-| 7 | HTTP API | Section 10 plans a React front end; no API or view model is described | FastAPI app (`api.py`, with CORS for `http://localhost:5173`) and `DashboardViewModel` (`dashboard_view.py`) | Added | [007](docs/adr/DASH-ADR-007-keep-api-layer.md) |
-| 8 | `User` | `User` entity with name, UserID, username, email and `get_accounts()` | `User` class with those four fields and `get_accounts()`; `FSARepository.find_user(user_id)` added (not in the PDF's repository signatures) | Added | [008](docs/adr/DASH-ADR-008-user-class.md) |
-| 9 | User id | Section 6.3: ids are `str` ("team to confirm"); no format is given | `u` + 8 digits (`u00122344`), never based on a name (the dummy data used `u-maria` before) | Changed | [009](docs/adr/DASH-ADR-009-user-id-format.md) |
-| 10 | Deadline with a grace period | FR-04: use the grace period end as the deadline during an approved grace period | Annual (plan-year) deadline first; the grace period end only after the annual deadline has passed and an approved grace period is active | Decision | [010](docs/adr/DASH-ADR-010-deadline-then-grace.md) |
-| 11 | Grace period length | Domain model: `lengthDays (90)`; risk table: accept configurable dates | Any start and end date is accepted; 90 days appears only in the dummy data | Decision | [011](docs/adr/DASH-ADR-011-grace-period-configurable.md) |
-| 12 | Controller methods | Section 6.3 lists `open_dashboard`, `view_balance`, `view_history`, `view_deadline_notice`, `view_budgets` | All five exist; the API only calls `open_dashboard` | Decision | [012](docs/adr/DASH-ADR-012-keep-controller-methods.md) |
-| 13 | JSON cache | "Cached JSON file" (Section 6.2; ADR-001 in `lim_a1_v3.pdf`); no layout given | FDX (Financial Data Exchange) layout, field names unverified; no live FDX call | Changed | [013](docs/adr/DASH-ADR-013-json-follows-fdx.md) |
+| 1 | Source of truth | Checkpoint 1 merges the three slices; `lim_a1_v3.pdf` is the earlier dashboard-only doc (int ids, `evaluate(as_of)`, stored spent/remaining, `show_balance_used`) | Follows Checkpoint 1; `lim_a1_v3.pdf` is used for scope and requirements only | Decision | [001](adr/DASH-ADR-001-source-of-truth.md) |
+| 2 | Alerts | Dashboard lists budgets with alerts (FR-05, FR-09, FR-10); `BudgetAlert` is stored (Nathan's slice) | Deadline notice (FR-03, FR-04) plus read-only `threshold_reached` / `exceeded` flags. Nothing creates or stores alerts | Decision | [002](adr/DASH-ADR-002-alerts-scope.md) |
+| 3 | Other slices' code | Budget editing (`update_budget`), stored `BudgetAlert` and the products entities belong to Nathan's and Isamar's slices | Removed tables `budget_alerts`, `eligible_products`, `planned_purchases`; `CategoryBudget.update_budget()`; `CategoryBudget.status`; `FSAAccount.find_plan_year_by_year()`; `spending_categories` in the JSON cache. Constructor validation (Rules 1 and 2) stays | Removed | [003](adr/DASH-ADR-003-remove-other-slice-code.md) |
+| 4 | Database | `PostgresFSARepository` + `DatabaseConnection`, cached JSON copy (Sections 6.2, 10) | Same. The SQLite stand-in used by the tests was removed; PostgreSQL is the local-dev database; `psycopg` is in `requirements.txt` | Removed | [004](adr/DASH-ADR-004-postgres-local-dev.md) |
+| 5 | Tests | Pytest for domain and backend (Section 10) | `pytest` runs on the JSON cache and fakes with no server; PostgreSQL tests run when `CAREWISE_TEST_DSN` is set | Decision | [005](adr/DASH-ADR-005-test-strategy.md) |
+| 6 | Seed data file | Not named | `sql/account.sql` | Decision | [006](adr/DASH-ADR-006-seed-file-name.md) |
+| 7 | HTTP API | Section 10 plans a React front end; no API or view model is described | FastAPI app (`api.py`, with CORS for `http://localhost:5173`) and `DashboardViewModel` (`dashboard_view.py`) | Added | [007](adr/DASH-ADR-007-keep-api-layer.md) |
+| 8 | `User` | `User` entity with name, UserID, username, email and `get_accounts()` | `User` class with those four fields and `get_accounts()`; `FSARepository.find_user(user_id)` added (not in the PDF's repository signatures) | Added | [008](adr/DASH-ADR-008-user-class.md) |
+| 9 | User id | Section 6.3: ids are `str` ("team to confirm"); no format is given | `u` + 8 digits (`u00122344`), never based on a name (the dummy data used `u-maria` before) | Changed | [009](adr/DASH-ADR-009-user-id-format.md) |
+| 10 | Deadline with a grace period | FR-04: use the grace period end as the deadline during an approved grace period | Annual (plan-year) deadline first; the grace period end only after the annual deadline has passed and an approved grace period is active | Decision | [010](adr/DASH-ADR-010-deadline-then-grace.md) |
+| 11 | Grace period length | Domain model: `lengthDays (90)`; risk table: accept configurable dates | Any start and end date is accepted; 90 days appears only in the dummy data | Decision | [011](adr/DASH-ADR-011-grace-period-configurable.md) |
+| 12 | Controller methods | Section 6.3 lists `open_dashboard`, `view_balance`, `view_history`, `view_deadline_notice`, `view_budgets` | All five exist; the API only calls `open_dashboard` | Decision | [012](adr/DASH-ADR-012-keep-controller-methods.md) |
+| 13 | JSON cache | "Cached JSON file" (Section 6.2; ADR-001 in `lim_a1_v3.pdf`); no layout given | FDX (Financial Data Exchange) layout, field names unverified; no live FDX call | Changed | [013](adr/DASH-ADR-013-json-follows-fdx.md) |
 
 Smaller differences that were found but **not** decided in this review (the code
 already behaved this way):
