@@ -62,7 +62,7 @@ class RecordingView:
     """Spy view: remembers what the controller handed to each show_* call."""
 
     def __init__(self):
-        self.balance = self.history = self.notice = None
+        self.balance = self.history = self.notice = self.grace = None
         self.order = []
 
     def show_notification(self, notice):
@@ -72,6 +72,10 @@ class RecordingView:
     def show_balance(self, plan_year, amount_spent, balance_type):
         self.balance = (plan_year, amount_spent)
         self.order.append("balance")
+
+    def show_grace_balance(self, plan_year, amount_spent):
+        self.grace = (plan_year, amount_spent)
+        self.order.append("grace_balance")
 
     def show_budgets(self, budgets, amounts_spent):
         pass
@@ -384,3 +388,65 @@ def test_path6_no_grace_deadline_passed():
 # Path 7 (N1-N2-N3-N6-N7-N8-N11-N12) is infeasible: reaching N6 from the false side of N3
 # means as_of <= end_date, so days_left >= 0 and N8 (days_left >= 0) can never be false.
 # C(G) = 7 counts it as an independent path, but no input can execute it.
+
+
+# ===========================================================================
+# D1 fix, rules G3/G4: a year stays on the dashboard until its grace period ends
+# ===========================================================================
+
+def grace_world(today, spent_2026="7000.00"):
+    acc = account("acc-1", [year(2026, "7500", GRACE), year(2027, "7500")])
+    ctrl, view = dashboard(today, [acc], [("acc-1", spent_2026, date(2026, 3, 1)),
+                                          ("acc-1", "100.00", date(2027, 2, 1))])
+    ctrl.open_dashboard("uid001", "acc-1")
+    return ctrl, view
+
+
+@pytest.mark.parametrize("today, expected", [
+    (date(2027, 1, 15), "$500 expires in 75 days. Deadline Mar 31, 2027."),
+    (date(2027, 3, 30), "$500 expires in 1 day. Deadline Mar 31, 2027."),
+    (date(2027, 3, 31), "$500 expires today. Deadline Mar 31, 2027."),
+])
+def test_D1_grace_notice_is_shown_when_next_plan_year_exists(today, expected):
+    _, view = grace_world(today)
+    assert view.notice.build_message() == expected
+
+
+def test_G4_both_balances_shown_during_overlap():
+    _, view = grace_world(date(2027, 1, 15))
+    assert balance_of(view) == (2027, D("7500"), D("100.00"), D("7400.00"))
+    grace_year, grace_spent = view.grace
+    assert (grace_year.year, grace_year.total_amount, grace_spent,
+            grace_year.calculate_remaining(grace_spent)) == (2026, D("7500"), D("7000.00"), D("500.00"))
+    assert view.order == ["notification", "balance", "grace_balance", "history"]
+
+
+def test_G3_year_in_grace_is_not_in_history_until_grace_ends():
+    for today, in_history in [(date(2027, 1, 15), False), (date(2027, 3, 31), False),
+                              (date(2027, 4, 1), True)]:
+        _, view = grace_world(today)
+        assert (2026 in [p.year for p in view.history[0]]) is in_history, today
+
+
+def test_G4_after_grace_ends_only_current_year_and_no_alert():
+    _, view = grace_world(date(2027, 4, 1))
+    assert view.grace is None and view.notice is None
+    assert balance_of(view)[0] == 2027
+
+
+def test_G4_grace_year_with_nothing_left_shows_balance_but_no_alert():
+    _, view = grace_world(date(2027, 1, 15), spent_2026="7500.00")
+    assert view.grace[1] == D("7500.00") and view.notice is None
+
+
+def test_G4_grace_year_can_be_selected_during_grace():
+    ctrl, view = grace_world(date(2027, 1, 15))
+    ctrl.view_balance("uid001", "acc-1", year=2026)
+    assert balance_of(view) == (2026, D("7500"), D("7000.00"), D("500.00"))
+
+
+def test_G4_deadline_notice_only_call_keeps_the_grace_alert():
+    ctrl, view = grace_world(date(2027, 1, 15))
+    view.notice = None
+    ctrl.view_deadline_notice("uid001", "acc-1")
+    assert view.notice.build_message() == "$500 expires in 75 days. Deadline Mar 31, 2027."

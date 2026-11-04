@@ -15,7 +15,7 @@ class DashboardViewModel:
     def __init__(self) -> None:
         self._data: dict = {
             "plan_year": None, "balance": None, "balance_type": None,
-            "deadline_notice": None, "budgets": [], "history": [],
+            "grace_balance": None, "deadline_notice": None, "budgets": [], "history": [],
         }
 
     def show_notification(self, notice: DeadlineNotification | None) -> None:
@@ -26,6 +26,14 @@ class DashboardViewModel:
         self._data["plan_year"] = plan_year.year
         self._data["balance_type"] = balance_type.value
         self._data["balance"] = {
+            "total": _money(plan_year.total_amount),
+            "spent": _money(amount_spent),
+            "remaining": _money(plan_year.calculate_remaining(amount_spent)),
+        }
+
+    def show_grace_balance(self, plan_year: PlanYear, amount_spent: Decimal) -> None:
+        self._data["grace_balance"] = {
+            "plan_year": plan_year.year,
             "total": _money(plan_year.total_amount),
             "spent": _money(amount_spent),
             "remaining": _money(plan_year.calculate_remaining(amount_spent)),

@@ -163,15 +163,27 @@ class FSAAccount:
                     if p.grace_period is not None and p.grace_period.is_active(as_of)]
         return max(in_grace, key=lambda p: p.start_date) if in_grace else None
 
+    def get_grace_plan_year(self, as_of: date | None = None) -> PlanYear | None:
+        """An ended year whose approved grace period is still running while a newer
+        year is current (G3/G4). It stays on the dashboard, not in history."""
+        as_of = as_of or date.today()
+        current = self.get_current_plan_year(as_of)
+        in_grace = [p for p in self.plan_years
+                    if p is not current and as_of > p.end_date
+                    and p.grace_period is not None and p.grace_period.is_active(as_of)]
+        return max(in_grace, key=lambda p: p.start_date) if in_grace else None
+
     def get_history(self, limit: int = MAX_HISTORY_YEARS,
                     as_of: date | None = None) -> list[PlanYear]:
-        """Earlier plan years (not the current one), newest first, never more than 3."""
+        """Earlier plan years (not the current one, not one still in its grace period),
+        newest first, never more than 3."""
         if limit < 0:
             raise ValueError("limit must not be negative")
         as_of = as_of or date.today()
         current = self.get_current_plan_year(as_of)
+        grace_year = self.get_grace_plan_year(as_of)
         earlier = [p for p in self.plan_years
-                   if p.start_date <= as_of and p is not current]
+                   if p.start_date <= as_of and p is not current and p is not grace_year]
         earlier.sort(key=lambda p: p.start_date, reverse=True)
         return earlier[:min(limit, MAX_HISTORY_YEARS)]
 

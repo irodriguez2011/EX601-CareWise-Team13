@@ -24,6 +24,8 @@ class Dashboard(Protocol):
     def show_balance(self, plan_year: PlanYear, amount_spent: Decimal,
                      balance_type: BalanceType) -> None: ...
 
+    def show_grace_balance(self, plan_year: PlanYear, amount_spent: Decimal) -> None: ...
+
     def show_budgets(self, budgets: list[CategoryBudget],
                      amounts_spent: dict[str, Decimal]) -> None: ...
 
@@ -46,12 +48,18 @@ class DashboardController:
         self._check_balance_type(balance_type)
         account = self._load_account(user_id, account_id)
         plan_year = self._select_plan_year(account, year)
-        history = account.get_history(as_of=self._today())
-        spent = self._spent_by_plan_year(account, history + ([plan_year] if plan_year else []))
-        self._show_notice(plan_year, spent)
+        today = self._today()
+        history = account.get_history(as_of=today)
+        grace_year = account.get_grace_plan_year(today)
+        shown = [p for p in (plan_year, grace_year) if p is not None]
+        spent = self._spent_by_plan_year(account, history + shown)
+        self._show_notice(plan_year, grace_year, spent)
         if plan_year is not None:
             self._view.show_balance(plan_year, spent[plan_year.plan_year_id], balance_type)
             self._show_budgets(plan_year)
+        if grace_year is not None and grace_year is not plan_year:
+            # G4: the ended year's money stays visible until its grace period ends
+            self._view.show_grace_balance(grace_year, spent[grace_year.plan_year_id])
         self._show_history(history, spent)
 
     def view_balance(self, user_id: str, account_id: str, year: int | None = None,
@@ -70,9 +78,11 @@ class DashboardController:
 
     def view_deadline_notice(self, user_id: str, account_id: str) -> None:
         account = self._load_account(user_id, account_id)
-        plan_year = account.get_current_plan_year(self._today())
-        self._show_notice(plan_year, self._spent_by_plan_year(
-            account, [plan_year] if plan_year else []))
+        today = self._today()
+        plan_year = account.get_current_plan_year(today)
+        grace_year = account.get_grace_plan_year(today)
+        shown = [p for p in (plan_year, grace_year) if p is not None]
+        self._show_notice(plan_year, grace_year, self._spent_by_plan_year(account, shown))
 
     def view_budgets(self, user_id: str, account_id: str, year: int | None = None) -> None:
         account = self._load_account(user_id, account_id)
@@ -100,7 +110,8 @@ class DashboardController:
         current = account.get_current_plan_year(today)
         if year is None:
             return current
-        for candidate in [current, *account.get_history(as_of=today)]:
+        for candidate in [current, account.get_grace_plan_year(today),
+                          *account.get_history(as_of=today)]:
             if candidate is not None and candidate.year == year:
                 return candidate
         raise PlanYearNotFoundError(year)
@@ -112,13 +123,19 @@ class DashboardController:
         return {pid: self._spending.get_plan_year_spent(account.account_id, p)
                 for pid, p in unique.items()}
 
-    def _show_notice(self, plan_year: PlanYear | None, spent: dict[str, Decimal]) -> None:
+    def _show_notice(self, plan_year: PlanYear | None, grace_year: PlanYear | None,
+                     spent: dict[str, Decimal]) -> None:
+        """The year in its grace period keeps its alert (remaining money and grace
+        deadline) even while the newer year is shown; otherwise the shown year's."""
         notice = None
-        if plan_year is not None:
-            remaining = plan_year.calculate_remaining(spent[plan_year.plan_year_id])
+        for candidate_year in (grace_year, plan_year):
+            if candidate_year is None:
+                continue
+            remaining = candidate_year.calculate_remaining(spent[candidate_year.plan_year_id])
             candidate = DeadlineNotification()
-            if candidate.evaluate(plan_year, remaining, self._today()):
+            if candidate.evaluate(candidate_year, remaining, self._today()):
                 notice = candidate
+                break
         self._view.show_notification(notice)
 
     def _show_budgets(self, plan_year: PlanYear) -> None:
