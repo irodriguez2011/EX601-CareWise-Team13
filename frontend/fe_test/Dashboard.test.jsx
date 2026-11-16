@@ -30,6 +30,13 @@ describe('Dashboard page (Screen 1)', () => {
     expect(screen.getByRole('group', { name: 'Past years' })).toHaveTextContent('2026 current202520242023');
   });
 
+  it('"Set up a budget" hands the user, account and shown plan year to the budget page', async () => {
+    render(<Dashboard userId={USER_ID} search="?as_of=2026-10-16" api={makeApi()} />);
+    await screen.findByRole('alert');
+    expect(screen.getByRole('link', { name: '+ Set up a budget' })).toHaveAttribute(
+      'href', '/budget-setup?as_of=2026-10-16&user_id=u00122344&account_id=FSA001&year=2026');
+  });
+
   it('places the deadline notice above the balance and panels', async () => {
     render(<Dashboard userId={USER_ID} api={makeApi()} />);
     const notice = await screen.findByRole('alert');

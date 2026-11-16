@@ -31,6 +31,17 @@ Demo dates: add `?as_of=YYYY-MM-DD` to the page URL to fix "today" on the backen
 * `?as_of=2026-10-16`: FSA001 shows "$1,171 expires in 76 days. Deadline Dec 31, 2026."
 * `?as_of=2027-01-15`, then pick account `****7730` (FSA002): grace-period deadline Mar 31, 2027.
 
+Test person: there is no login yet, so add `?user_id=...` to pick whose accounts load.
+Each account belongs to one person, and the Account dropdown lists only that person's accounts.
+
+| Scenario on `as_of=2027-01-10` | Person | Open |
+|---|---|---|
+| FSA007 `****6127`: 2027 current, 2026 in its grace period ($600 left until Mar 31, 2027), history 2023–2025 | Alex Rivera | `/?user_id=u00563201&as_of=2027-01-10` |
+| FSA008 `****2290`: 2027 current, 2026 ended with no grace period (no notice), history 2024–2026 | Priya Shah | `/?user_id=u00634718&as_of=2027-01-10` |
+| FSA009 `****8853`: only 2026, in its grace period ($1,100 left), no 2027 plan year, no history | Daniel Okafor | `/?user_id=u00847265&as_of=2027-01-10` |
+
+The other dummy users are listed in `docs/dashboard_update.md`.
+
 ## Test
 ```bash
 npm test             # Vitest + React Testing Library, all tests in fe_test/
@@ -38,6 +49,20 @@ npm run build        # production build into dist/
 ```
 The tests use responses captured from the real API (`fe_test/fixtures.js`) and a mocked
 API, so no server is needed.
+
+## Budget setup handoff
+"+ Set up a budget" and the sidebar's "Budget setup" open `/budget-setup`. The button passes
+`user_id`, `account_id` and the `year` being shown, which is what Checkpoint 1 starts that page with
+(`BudgetController.show_setup_options(user_id, account_id)`). `user_id` and `as_of` are kept
+when moving between pages.
+
+The Budget setup page itself belongs to the budget slice and is not built yet. Until it is,
+`/budget-setup` shows a placeholder (`src/components/BudgetSetupPage.jsx`) that confirms which
+account and year arrived. To connect the real page:
+1. Build it as a component that reads `user_id`, `account_id` and `year` from the URL.
+2. In `src/App.jsx`, render it instead of `BudgetSetupPage` for `ROUTES.budgetSetup`.
+
+The dashboard links don't change. Addresses are in `src/routes.js`.
 
 ## What the page shows
 | Area | Requirement | Source field |
@@ -52,7 +77,8 @@ API, so no server is needed.
 | Error message + Retry; errors logged | DASH-ADR-015 | HTTP status / `detail` |
 
 **Not included (omitted in the design):** custom date ranges (ADR-001), creating, storing or
-acknowledging alerts, budget editing, the Budget setup and Products pages, login, account linking.
+acknowledging alerts, budget editing, the real Budget setup page (only a placeholder, see above),
+the Products page, login, account linking.
 
 ## Differences from the wireframe
 * The account label is "FSA · ****4821": the provider name ("Aetna") is not in the API or database.
@@ -60,12 +86,13 @@ acknowledging alerts, budget editing, the Budget setup and Products pages, login
 * Category colours are the wireframe hues stepped darker to meet contrast on the dark
   surface; "Other" is neutral grey because the wireframe's indigo is hard to tell apart
   from Medical devices' purple.
-* "Budget setup", "Products" and "+ Set up a budget" are shown but disabled (other slices, not built yet).
+* "Budget setup" and "+ Set up a budget" open the Budget setup placeholder; "Products" is disabled (not built yet).
 * When some spending or remaining money is outside every budget, the donut adds a grey
   "Not budgeted" segment so the ring adds up to the centre figure.
 
 ## Layout
 ```
+src/routes.js               page addresses and the dashboard -> budget setup link
 src/api/dashboardApi.js     fetch calls to /api/accounts and /api/dashboard, ApiError
 src/utils/errorLog.js       error log + friendly messages (DASH-ADR-015)
 src/utils/format.js         money format, category colours, limits

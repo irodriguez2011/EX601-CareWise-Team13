@@ -34,9 +34,15 @@ describe('BudgetList (FR-05, DASH-ADR-002: read-only flags)', () => {
     expect(screen.getByTestId('budget-b-fsa005-dental')).toHaveTextContent('$850 of $500 · -$350 left');
   });
 
-  it('shows an empty state and a disabled "Set up a budget" button (other slice)', () => {
+  it('shows an empty state; "Set up a budget" is disabled without a link', () => {
     render(<BudgetList budgets={[]} planYear={2025} />);
     expect(screen.getByText(/no category budgets/i)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: '+ Set up a budget' })).toBeDisabled();
+  });
+
+  it('"Set up a budget" links to the budget setup page when given a link', () => {
+    render(<BudgetList budgets={[]} planYear={2027} setupHref="/budget-setup?account_id=FSA007&year=2027" />);
+    expect(screen.getByRole('link', { name: '+ Set up a budget' }))
+      .toHaveAttribute('href', '/budget-setup?account_id=FSA007&year=2027');
   });
 });

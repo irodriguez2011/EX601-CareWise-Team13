@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { fetchAccounts, fetchDashboard } from '../api/dashboardApi';
+import { budgetSetupHref } from '../routes';
 import { friendlyMessage } from '../utils/errorLog';
 import AccountSelector from './AccountSelector';
 import BalanceBars from './BalanceBars';
@@ -13,7 +14,7 @@ const DEFAULT_API = { fetchAccounts, fetchDashboard };
 
 // Dashboard (view, Screen 1): everything for the slice is on this one page (lim_a1_v3 rule).
 // Owns selectedYear and balanceType; every number comes from the backend.
-export default function Dashboard({ userId, asOf, api = DEFAULT_API }) {
+export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API }) {
   const [accounts, setAccounts] = useState([]);
   const [accountId, setAccountId] = useState(null);
   const [year, setYear] = useState(null);
@@ -66,7 +67,7 @@ export default function Dashboard({ userId, asOf, api = DEFAULT_API }) {
 
   return (
     <div className="app">
-      <Sidebar />
+      <Sidebar active="dashboard" search={search} />
       <main className="dashboard">
         <header className="dashboard__header">
           <div>
@@ -94,7 +95,8 @@ export default function Dashboard({ userId, asOf, api = DEFAULT_API }) {
               <div className="panels">
                 <CategoryDonut budgets={data.budgets} balance={data.balance}
                   balanceType={balanceType} onChangeType={setBalanceType} />
-                <BudgetList budgets={data.budgets} planYear={data.plan_year} />
+                <BudgetList budgets={data.budgets} planYear={data.plan_year}
+                  setupHref={budgetSetupHref({ userId, accountId, year: data.plan_year }, search)} />
               </div>
             )}
             <YearSelector currentYear={currentYear}

@@ -2,7 +2,7 @@ import { colorFor, formatMoney, percentOf } from '../utils/format';
 
 // FR-05 / DASH-ADR-002: read-only category budgets with their alert flags from the API.
 // Nothing is created, stored or acknowledged here; budget setup is another slice.
-export default function BudgetList({ budgets, planYear }) {
+export default function BudgetList({ budgets, planYear, setupHref }) {
   const rows = [...(budgets ?? [])].sort((a, b) => b.spent - a.spent);
   return (
     <section className="panel" aria-label="Category budgets">
@@ -39,9 +39,11 @@ export default function BudgetList({ budgets, planYear }) {
           ))}
         </ul>
       )}
-      <button type="button" className="setup-budget" disabled title="Budget setup page not built yet">
-        + Set up a budget
-      </button>
+      {setupHref ? (
+        <a className="setup-budget" href={setupHref}>+ Set up a budget</a>
+      ) : (
+        <button type="button" className="setup-budget" disabled>+ Set up a budget</button>
+      )}
     </section>
   );
 }

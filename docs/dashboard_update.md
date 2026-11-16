@@ -52,7 +52,9 @@ User ids are `u` followed by 8 digits, never a name.
 | Jordan Lee | `u98765252` | `FSA003` fully spent; `FSA004` new, no spending |
 | Linda Chen | `u00456781` | `FSA005` overspent, budget exceeded; `FSA006` closed, only 2022 |
 | Sam Nguyen | `u00789120` | none |
-| Alex Rivera | `u00563201` | `FSA007` new 2027 plan year while 2026 is in its grace period (try `as_of=2027-01-10`; history 2023-2025); `FSA008` 2027 active, 2026 ended with no grace period, history 2024-2026; `FSA009` only 2026, in its grace period, no history |
+| Alex Rivera | `u00563201` | `FSA007` new 2027 plan year while 2026 is in its grace period ($600 left until Mar 31, 2027; try `as_of=2027-01-10`), history 2023-2025 |
+| Priya Shah | `u00634718` | `FSA008` 2027 active, 2026 ended with no grace period (no notice on `as_of=2027-01-10`), history 2024-2026 |
+| Daniel Okafor | `u00847265` | `FSA009` only 2026, in its grace period ($1,100 left on `as_of=2027-01-10`), no 2027 plan year, no history |
 
 ## Tests
 `backend/tests/dashboard/test_a2_slice.py` is the main suite (CFG paths, boundary,

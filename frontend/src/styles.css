@@ -69,7 +69,7 @@ body { margin: 0; background: var(--bg); }
 .track--budget { height: 8px; }
 .tick { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--muted); }
 .budgets__alert { margin: 4px 0 0; font-size: 0.8rem; font-weight: 600; color: var(--alert-text); }
-.setup-budget { width: 100%; padding: 10px; background: none; color: var(--accent); border: 1px dashed var(--accent); border-radius: 8px; font-weight: 600; }
+.setup-budget { display: block; box-sizing: border-box; text-align: center; text-decoration: none; width: 100%; padding: 10px; background: none; color: var(--accent); border: 1px dashed var(--accent); border-radius: 8px; font-weight: 600; }
 .setup-budget:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .years { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 20px; }

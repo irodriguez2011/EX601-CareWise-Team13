@@ -11,9 +11,9 @@
 --   u00563201  Alex Rivera   FSA007 new 2027 plan year active while the 2026 year is still
 --                            in its grace period (on 2027-01-10: $600 of 2026 left);
 --                            history 2023-2025
---                            FSA008 2027 active, 2026 ended with NO grace period (no notice
+--   u00634718  Priya Shah    FSA008 2027 active, 2026 ended with NO grace period (no notice
 --                            on 2027-01-10); history 2024-2026
---                            FSA009 only 2026, in its grace period, no 2027 plan year and
+--   u00847265  Daniel Okafor FSA009 only 2026, in its grace period, no 2027 plan year and
 --                            no history (on 2027-01-10: $1,100 of 2026 left)
 
 INSERT INTO users (user_id, name, username, email) VALUES
@@ -21,7 +21,9 @@ INSERT INTO users (user_id, name, username, email) VALUES
  ('u98765252', 'Jordan Lee',   'jordan', 'jordan@example.com'),
  ('u00456781',  'Linda Chen',   'linda',  'linda@example.com'),
  ('u00789120',    'Sam Nguyen',   'sam',    'sam@example.com'),
- ('u00563201',  'Alex Rivera',  'alex',   'alex@example.com');
+ ('u00563201',  'Alex Rivera',  'alex',   'alex@example.com'),
+ ('u00634718',  'Priya Shah',   'priya',  'priya@example.com'),
+ ('u00847265',  'Daniel Okafor','daniel', 'daniel@example.com');
 
 INSERT INTO spending_categories (category_id, category_name) VALUES
  ('c-dental',  'Dental'),
@@ -40,8 +42,8 @@ INSERT INTO fsa_accounts (account_id, account_number, user_id, account_status) V
  ('FSA005', '****3318', 'u00456781',  'active'),
  ('FSA006', '****5504', 'u00456781',  'closed'),
  ('FSA007', '****6127', 'u00563201',  'active'),
- ('FSA008', '****2290', 'u00563201',  'active'),
- ('FSA009', '****8853', 'u00563201',  'active');
+ ('FSA008', '****2290', 'u00634718',  'active'),
+ ('FSA009', '****8853', 'u00847265',  'active');
 
 INSERT INTO plan_years (plan_year_id, account_id, year, total_amount, start_date, end_date) VALUES
  ('FSA001-2022', 'FSA001', 2022, 1500, '2022-01-01', '2022-12-31'),
