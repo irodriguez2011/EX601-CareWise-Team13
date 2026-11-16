@@ -274,6 +274,562 @@
           ]
         }
       }
+    },
+    {
+      "depositAccount": {
+        "accountId": "FSA007",
+        "accountNumberDisplay": "****6127",
+        "status": "OPEN",
+        "currency": {
+          "currencyCode": "USD"
+        },
+        "carewise": {
+          "userId": "u00563201",
+          "planYears": [
+            {
+              "planYearId": "FSA007-2023",
+              "year": 2023,
+              "totalAmount": "1500.00",
+              "startDate": "2023-01-01",
+              "endDate": "2023-12-31",
+              "gracePeriod": null,
+              "budgets": [
+                {
+                  "budgetId": "b-fsa007-2023-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "500.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2023-01-01",
+                  "endDate": "2023-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2023-mental",
+                  "categoryId": "c-mental",
+                  "categoryName": "Mental health",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2023-01-01",
+                  "endDate": "2023-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2023-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2023-01-01",
+                  "endDate": "2023-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2023-vision",
+                  "categoryId": "c-vision",
+                  "categoryName": "Vision",
+                  "budgetAmount": "350.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2023-01-01",
+                  "endDate": "2023-12-31"
+                }
+              ]
+            },
+            {
+              "planYearId": "FSA007-2024",
+              "year": 2024,
+              "totalAmount": "1800.00",
+              "startDate": "2024-01-01",
+              "endDate": "2024-12-31",
+              "gracePeriod": null,
+              "budgets": [
+                {
+                  "budgetId": "b-fsa007-2024-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "600.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2024-01-01",
+                  "endDate": "2024-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2024-devices",
+                  "categoryId": "c-devices",
+                  "categoryName": "Medical devices",
+                  "budgetAmount": "200.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2024-01-01",
+                  "endDate": "2024-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2024-firstaid",
+                  "categoryId": "c-firstaid",
+                  "categoryName": "First aid",
+                  "budgetAmount": "150.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2024-01-01",
+                  "endDate": "2024-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2024-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2024-01-01",
+                  "endDate": "2024-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2024-vision",
+                  "categoryId": "c-vision",
+                  "categoryName": "Vision",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2024-01-01",
+                  "endDate": "2024-12-31"
+                }
+              ]
+            },
+            {
+              "planYearId": "FSA007-2025",
+              "year": 2025,
+              "totalAmount": "2000.00",
+              "startDate": "2025-01-01",
+              "endDate": "2025-12-31",
+              "gracePeriod": null,
+              "budgets": [
+                {
+                  "budgetId": "b-fsa007-2025-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "650.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2025-01-01",
+                  "endDate": "2025-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2025-mental",
+                  "categoryId": "c-mental",
+                  "categoryName": "Mental health",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2025-01-01",
+                  "endDate": "2025-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2025-other",
+                  "categoryId": "c-other",
+                  "categoryName": "Other",
+                  "budgetAmount": "150.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2025-01-01",
+                  "endDate": "2025-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2025-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2025-01-01",
+                  "endDate": "2025-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2025-vision",
+                  "categoryId": "c-vision",
+                  "categoryName": "Vision",
+                  "budgetAmount": "450.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2025-01-01",
+                  "endDate": "2025-12-31"
+                }
+              ]
+            },
+            {
+              "planYearId": "FSA007-2026",
+              "year": 2026,
+              "totalAmount": "2000.00",
+              "startDate": "2026-01-01",
+              "endDate": "2026-12-31",
+              "gracePeriod": {
+                "startDate": "2027-01-01",
+                "endDate": "2027-03-31"
+              },
+              "budgets": [
+                {
+                  "budgetId": "b-fsa007-2026-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "600.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2026-firstaid",
+                  "categoryId": "c-firstaid",
+                  "categoryName": "First aid",
+                  "budgetAmount": "200.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2026-mental",
+                  "categoryId": "c-mental",
+                  "categoryName": "Mental health",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2026-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-2026-vision",
+                  "categoryId": "c-vision",
+                  "categoryName": "Vision",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                }
+              ]
+            },
+            {
+              "planYearId": "FSA007-2027",
+              "year": 2027,
+              "totalAmount": "2500.00",
+              "startDate": "2027-01-01",
+              "endDate": "2027-12-31",
+              "gracePeriod": null,
+              "budgets": [
+                {
+                  "budgetId": "b-fsa007-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2027-01-01",
+                  "endDate": "2027-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-firstaid",
+                  "categoryId": "c-firstaid",
+                  "categoryName": "First aid",
+                  "budgetAmount": "100.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2027-01-01",
+                  "endDate": "2027-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-mental",
+                  "categoryId": "c-mental",
+                  "categoryName": "Mental health",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2027-01-01",
+                  "endDate": "2027-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2027-01-01",
+                  "endDate": "2027-12-31"
+                },
+                {
+                  "budgetId": "b-fsa007-vision",
+                  "categoryId": "c-vision",
+                  "categoryName": "Vision",
+                  "budgetAmount": "200.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2027-01-01",
+                  "endDate": "2027-12-31"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "depositAccount": {
+        "accountId": "FSA008",
+        "accountNumberDisplay": "****2290",
+        "status": "OPEN",
+        "currency": {
+          "currencyCode": "USD"
+        },
+        "carewise": {
+          "userId": "u00563201",
+          "planYears": [
+            {
+              "planYearId": "FSA008-2024",
+              "year": 2024,
+              "totalAmount": "1500.00",
+              "startDate": "2024-01-01",
+              "endDate": "2024-12-31",
+              "gracePeriod": null,
+              "budgets": [
+                {
+                  "budgetId": "b-fsa008-2024-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "500.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2024-01-01",
+                  "endDate": "2024-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-2024-firstaid",
+                  "categoryId": "c-firstaid",
+                  "categoryName": "First aid",
+                  "budgetAmount": "200.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2024-01-01",
+                  "endDate": "2024-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-2024-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "500.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2024-01-01",
+                  "endDate": "2024-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-2024-vision",
+                  "categoryId": "c-vision",
+                  "categoryName": "Vision",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2024-01-01",
+                  "endDate": "2024-12-31"
+                }
+              ]
+            },
+            {
+              "planYearId": "FSA008-2025",
+              "year": 2025,
+              "totalAmount": "1800.00",
+              "startDate": "2025-01-01",
+              "endDate": "2025-12-31",
+              "gracePeriod": null,
+              "budgets": [
+                {
+                  "budgetId": "b-fsa008-2025-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "700.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2025-01-01",
+                  "endDate": "2025-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-2025-devices",
+                  "categoryId": "c-devices",
+                  "categoryName": "Medical devices",
+                  "budgetAmount": "200.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2025-01-01",
+                  "endDate": "2025-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-2025-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "500.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2025-01-01",
+                  "endDate": "2025-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-2025-vision",
+                  "categoryId": "c-vision",
+                  "categoryName": "Vision",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2025-01-01",
+                  "endDate": "2025-12-31"
+                }
+              ]
+            },
+            {
+              "planYearId": "FSA008-2026",
+              "year": 2026,
+              "totalAmount": "2000.00",
+              "startDate": "2026-01-01",
+              "endDate": "2026-12-31",
+              "gracePeriod": null,
+              "budgets": [
+                {
+                  "budgetId": "b-fsa008-2026-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "700.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-2026-mental",
+                  "categoryId": "c-mental",
+                  "categoryName": "Mental health",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-2026-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "500.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-2026-vision",
+                  "categoryId": "c-vision",
+                  "categoryName": "Vision",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                }
+              ]
+            },
+            {
+              "planYearId": "FSA008-2027",
+              "year": 2027,
+              "totalAmount": "2200.00",
+              "startDate": "2027-01-01",
+              "endDate": "2027-12-31",
+              "gracePeriod": null,
+              "budgets": [
+                {
+                  "budgetId": "b-fsa008-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "500.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2027-01-01",
+                  "endDate": "2027-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-devices",
+                  "categoryId": "c-devices",
+                  "categoryName": "Medical devices",
+                  "budgetAmount": "250.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2027-01-01",
+                  "endDate": "2027-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-firstaid",
+                  "categoryId": "c-firstaid",
+                  "categoryName": "First aid",
+                  "budgetAmount": "100.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2027-01-01",
+                  "endDate": "2027-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2027-01-01",
+                  "endDate": "2027-12-31"
+                },
+                {
+                  "budgetId": "b-fsa008-vision",
+                  "categoryId": "c-vision",
+                  "categoryName": "Vision",
+                  "budgetAmount": "200.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2027-01-01",
+                  "endDate": "2027-12-31"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "depositAccount": {
+        "accountId": "FSA009",
+        "accountNumberDisplay": "****8853",
+        "status": "OPEN",
+        "currency": {
+          "currencyCode": "USD"
+        },
+        "carewise": {
+          "userId": "u00563201",
+          "planYears": [
+            {
+              "planYearId": "FSA009-2026",
+              "year": 2026,
+              "totalAmount": "1800.00",
+              "startDate": "2026-01-01",
+              "endDate": "2026-12-31",
+              "gracePeriod": {
+                "startDate": "2027-01-01",
+                "endDate": "2027-03-31"
+              },
+              "budgets": [
+                {
+                  "budgetId": "b-fsa009-dental",
+                  "categoryId": "c-dental",
+                  "categoryName": "Dental",
+                  "budgetAmount": "400.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa009-devices",
+                  "categoryId": "c-devices",
+                  "categoryName": "Medical devices",
+                  "budgetAmount": "150.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa009-mental",
+                  "categoryId": "c-mental",
+                  "categoryName": "Mental health",
+                  "budgetAmount": "300.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                },
+                {
+                  "budgetId": "b-fsa009-rx",
+                  "categoryId": "c-rx",
+                  "categoryName": "Prescriptions",
+                  "budgetAmount": "200.00",
+                  "alertThreshold": "75.00",
+                  "startDate": "2026-01-01",
+                  "endDate": "2026-12-31"
+                }
+              ]
+            }
+          ]
+        }
+      }
     }
   ],
   "carewise": {
@@ -289,6 +845,12 @@
         "name": "Linda Chen",
         "username": "linda",
         "email": "linda@example.com"
+      },
+      {
+        "userId": "u00563201",
+        "name": "Alex Rivera",
+        "username": "alex",
+        "email": "alex@example.com"
       },
       {
         "userId": "u00789120",
