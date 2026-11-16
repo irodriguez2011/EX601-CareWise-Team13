@@ -1,0 +1,110 @@
+import { useCallback, useEffect, useState } from 'react';
+import { fetchAccounts, fetchDashboard } from '../api/dashboardApi';
+import { budgetSetupHref } from '../routes';
+import { friendlyMessage } from '../utils/errorLog';
+import AccountSelector from './AccountSelector';
+import BalanceBars from './BalanceBars';
+import BudgetList from './BudgetList';
+import CategoryDonut from './CategoryDonut';
+import DeadlineNotice from './DeadlineNotice';
+import Sidebar from './Sidebar';
+import YearSelector from './YearSelector';
+
+const DEFAULT_API = { fetchAccounts, fetchDashboard };
+
+// Dashboard (view, Screen 1): everything for the slice is on this one page (lim_a1_v3 rule).
+// Owns selectedYear and balanceType; every number comes from the backend.
+export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API }) {
+  const [accounts, setAccounts] = useState([]);
+  const [accountId, setAccountId] = useState(null);
+  const [year, setYear] = useState(null);
+  const [balanceType, setBalanceType] = useState('spent');
+  const [data, setData] = useState(null);
+  const [currentYear, setCurrentYear] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    api.fetchAccounts(userId)
+      .then((list) => {
+        if (cancelled) return;
+        setAccounts(list);
+        setAccountId((prev) => (list.some((a) => a.account_id === prev) ? prev : list[0]?.account_id ?? null));
+        if (!list.length) setLoading(false);
+      })
+      .catch((e) => { if (!cancelled) { setError(e); setLoading(false); } });
+    return () => { cancelled = true; };
+  }, [api, userId, attempt]);
+
+  useEffect(() => {
+    if (!accountId) return undefined;
+    let cancelled = false;
+    setLoading(true);
+    setError(null);
+    api.fetchDashboard({ userId, accountId, year, balanceType, asOf })
+      .then((d) => {
+        if (cancelled) return;
+        setData(d);
+        if (year === null) setCurrentYear(d.plan_year);
+      })
+      .catch((e) => { if (!cancelled) setError(e); })
+      .finally(() => { if (!cancelled) setLoading(false); });
+    return () => { cancelled = true; };
+  }, [api, userId, accountId, year, balanceType, asOf, attempt]);
+
+  const selectAccount = useCallback((id) => {
+    setAccountId(id);
+    setYear(null);
+    setCurrentYear(null);
+    setData(null);
+  }, []);
+
+  const retry = useCallback(() => setAttempt((n) => n + 1), []);
+
+  return (
+    <div className="app">
+      <Sidebar active="dashboard" search={search} />
+      <main className="dashboard">
+        <header className="dashboard__header">
+          <div>
+            <h1>Dashboard</h1>
+            <p className="muted">FSA balance and category budgets</p>
+          </div>
+          <AccountSelector accounts={accounts} selectedId={accountId} onSelect={selectAccount} />
+        </header>
+
+        {/* FR-03 / FR-04: the notice sits above the dashboard content */}
+        <DeadlineNotice message={error ? null : data?.deadline_notice} />
+
+        {error && (
+          <div className="error" role="status">
+            <span>{friendlyMessage(error)}</span>
+            <button type="button" onClick={retry}>Retry</button>
+          </div>
+        )}
+        {loading && !error && <p className="loading" role="status">Loading…</p>}
+
+        {data && !error && (
+          <>
+            <BalanceBars balance={data.balance} graceBalance={data.grace_balance} />
+            {data.balance && (
+              <div className="panels">
+                <CategoryDonut budgets={data.budgets} balance={data.balance}
+                  balanceType={balanceType} onChangeType={setBalanceType} />
+                <BudgetList budgets={data.budgets} planYear={data.plan_year}
+                  setupHref={budgetSetupHref({ userId, accountId, year: data.plan_year }, search)} />
+              </div>
+            )}
+            <YearSelector currentYear={currentYear}
+              historyYears={(data.history ?? []).map((h) => h.year)}
+              selectedYear={year ?? data.plan_year} onSelect={setYear} />
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

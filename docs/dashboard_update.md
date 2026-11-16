@@ -52,6 +52,9 @@ User ids are `u` followed by 8 digits, never a name.
 | Jordan Lee | `u98765252` | `FSA003` fully spent; `FSA004` new, no spending |
 | Linda Chen | `u00456781` | `FSA005` overspent, budget exceeded; `FSA006` closed, only 2022 |
 | Sam Nguyen | `u00789120` | none |
+| Alex Rivera | `u00563201` | `FSA007` new 2027 plan year while 2026 is in its grace period ($600 left until Mar 31, 2027; try `as_of=2027-01-10`), history 2023-2025 |
+| Priya Shah | `u00634718` | `FSA008` 2027 active, 2026 ended with no grace period (no notice on `as_of=2027-01-10`), history 2024-2026 |
+| Daniel Okafor | `u00847265` | `FSA009` only 2026, in its grace period ($1,100 left on `as_of=2027-01-10`), no 2027 plan year, no history |
 
 ## Tests
 `backend/tests/dashboard/test_a2_slice.py` is the main suite (CFG paths, boundary,
@@ -64,9 +67,13 @@ the React page gets, `test_schema.py` the SQL constraints.
   SQL files; the database in the DSN is not changed.
 * `pytest -m "not assumption"` skips tests that pin choices the PDF leaves open.
 
+## Frontend
+The React dashboard (Screen 1) is in [`frontend/`](../frontend/Dashboard_FE.md); its tests are in
+`frontend/fe_test/`. API errors are logged to `logs/api.log` (DASH-ADR-015).
+
 ## Not built yet
-Budget setup and alert storage (Nathan), products page (Isamar), login, React
-front end, real FSA account linking (out of scope, Checkpoint 1 Section 1.3).
+Budget setup and alert storage (Nathan), products page (Isamar), login, real FSA
+account linking (out of scope, Checkpoint 1 Section 1.3).
 
 ---
 
@@ -99,6 +106,8 @@ have it, but differently. **Decision** = a choice the PDF leaves open.
 | 11 | Grace period length | Domain model: `lengthDays (90)`; risk table: accept configurable dates | Any start and end date is accepted; 90 days appears only in the dummy data | Decision | [011](adr/DASH-ADR-011-grace-period-configurable.md) |
 | 12 | Controller methods | Section 6.3 lists `open_dashboard`, `view_balance`, `view_history`, `view_deadline_notice`, `view_budgets` | All five exist; the API only calls `open_dashboard` | Decision | [012](adr/DASH-ADR-012-keep-controller-methods.md) |
 | 13 | JSON cache | "Cached JSON file" (Section 6.2; ADR-001 in `lim_a1_v3.pdf`); no layout given | FDX (Financial Data Exchange) layout, field names unverified; no live FDX call | Changed | [013](adr/DASH-ADR-013-json-follows-fdx.md) |
+| 14 | Shared domain | Section 6.2: one set of entities and repository interfaces shared by all three slices | One `CategoryBudget`, `SpendingCategory`, `Transaction` and `FSAAccount` in `domain/models.py`; `BudgetRepository`/`AlertRepository` in `domain/repositories.py`; `plan_years.year_number` renamed `year`; `update_budget` back on `CategoryBudget` | Changed | [014](adr/DASH-ADR-014-one-shared-domain.md) |
+| 15 | Error logging | Not described | Frontend error log + Retry; backend writes 4xx/5xx to `logs/api.log` | Added | [015](adr/DASH-ADR-015-error-log.md) |
 
 Smaller differences that were found but **not** decided in this review (the code
 already behaved this way):

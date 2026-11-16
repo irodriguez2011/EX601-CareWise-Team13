@@ -18,3 +18,5 @@ __pycache__/
 
 # macOS files
 .DS_Store
+# API error log (DASH-ADR-015)
+logs/
