@@ -66,7 +66,7 @@ the React page gets, `test_schema.py` the SQL constraints.
 * `pytest -m "not assumption"` skips tests that pin choices the PDF leaves open.
 
 ## Frontend
-The React dashboard (Screen 1) is in [`frontend/`](../frontend/README.md); its tests are in
+The React dashboard (Screen 1) is in [`frontend/`](../frontend/Dashboard_FE.md); its tests are in
 `frontend/fe_test/`. API errors are logged to `logs/api.log` (DASH-ADR-015).
 
 ## Not built yet

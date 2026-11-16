@@ -25,4 +25,4 @@ uvicorn carewise.presentation.api:app --reload --app-dir backend
 cd frontend && npm install && npm run dev
 ```
 Tests: `pytest` (backend) and `cd frontend && npm test` (frontend, tests in `frontend/fe_test/`).
-Details: [`docs/dashboard_update.md`](docs/dashboard_update.md) and [`frontend/README.md`](frontend/README.md).
+Details: [`docs/dashboard_update.md`](docs/dashboard_update.md) and [`frontend/Dashboard_FE.md`](frontend/Dashboard_FE.md).
