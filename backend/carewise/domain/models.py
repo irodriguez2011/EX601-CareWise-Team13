@@ -11,9 +11,21 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from enum import Enum
+from itertools import count
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:  # products imports this module; import only for type hints
+    from carewise.products.domain import EligibleProduct, PlannedPurchase
 
 MAX_HISTORY_YEARS = 3          # FR-02
 NOTIFICATION_WINDOW_DAYS = 90  # FR-03
+
+_ids = count(1)
+
+
+def next_id(prefix: str) -> str:
+    """Ids for budgets and alerts created in the app (budget-1, alert-2, ...)."""
+    return f"{prefix}-{next(_ids)}"
 
 
 class BalanceType(Enum):
@@ -50,21 +62,40 @@ class Transaction:
 
 @dataclass
 class CategoryBudget:
-    budget_id: str
+    """One budget shared by all three slices: the dashboard shows it, budget setup
+    creates and updates it, and products plan purchases in it (Checkpoint 1, ADR-003)."""
+
+    budget_id: str | None     # None: a new id is given once the budget is valid
     account_id: str
     category: SpendingCategory
     budget_amount: Decimal
     alert_threshold: Decimal  # percent: > 0 and <= 100 (Rule 2)
     start_date: date
     end_date: date
+    _planned_purchases: list[PlannedPurchase] = field(
+        default_factory=list, init=False, repr=False)
 
     def __post_init__(self) -> None:
-        if self.budget_amount <= 0:
-            raise ValueError("budget amount must be greater than 0")  # Rule 1
-        if not (0 < self.alert_threshold <= 100):
-            raise ValueError("alert threshold must be above 0 and at most 100")  # Rule 2
+        self._validate(self.budget_amount, self.alert_threshold)
         if self.end_date < self.start_date:
             raise ValueError("budget must not end before it starts")
+        self.budget_amount = Decimal(self.budget_amount)
+        self.alert_threshold = Decimal(self.alert_threshold)
+        if self.budget_id is None:
+            self.budget_id = next_id("budget")
+
+    # ---- Rules 1 and 2: amount > 0, threshold in (0, 100] ----
+    @staticmethod
+    def _validate(amount: Decimal, alert_threshold: Decimal) -> None:
+        if amount <= 0:
+            raise ValueError("budget amount must be greater than $0")
+        if alert_threshold <= 0 or alert_threshold > 100:
+            raise ValueError("alert threshold must be above 0% and at most 100%")
+
+    def update_budget(self, amount: Decimal, alert_threshold: Decimal) -> None:
+        self._validate(amount, alert_threshold)   # validate both before changing either
+        self.budget_amount = Decimal(amount)
+        self.alert_threshold = Decimal(alert_threshold)
 
     def counts_toward(self, tx: Transaction) -> bool:
         """Rule 3: same account, same category, inside the budget period."""
@@ -81,11 +112,48 @@ class CategoryBudget:
         """Negative when the budget is exceeded (shows how far over)."""
         return self.budget_amount - amount_spent
 
+    def threshold_amount(self) -> Decimal:
+        return self.budget_amount * self.alert_threshold / Decimal("100")
+
     def is_threshold_reached(self, amount_spent: Decimal) -> bool:
-        return amount_spent >= self.budget_amount * self.alert_threshold / Decimal("100")
+        return amount_spent >= self.threshold_amount()
 
     def is_exceeded(self, amount_spent: Decimal) -> bool:
         return amount_spent > self.budget_amount
+
+    # ---- planned purchases (products slice) ----
+    @property
+    def planned_purchases(self) -> tuple[PlannedPurchase, ...]:
+        return tuple(self._planned_purchases)
+
+    def add_planned_purchase(self, product: EligibleProduct, quantity: int) -> PlannedPurchase:
+        from carewise.products.domain import PlannedPurchase  # products imports this module
+
+        if not product.is_fsa_eligible():
+            raise ValueError("Only FSA-eligible products can be added.")
+        # A2 D1: checked here too, so the merge path cannot add 0 or a negative amount.
+        if quantity < 1:
+            raise ValueError("Quantity must be at least 1.")
+        for purchase in self._planned_purchases:
+            # A2 D2: compare ids, since each catalog load builds new product objects.
+            if purchase.product.id == product.id:
+                purchase.update_quantity(purchase.quantity + quantity)
+                return purchase
+        new_purchase = PlannedPurchase(product, quantity)
+        self._planned_purchases.append(new_purchase)
+        return new_purchase
+
+    def find_planned_purchase(self, purchase_id: str) -> PlannedPurchase | None:
+        for purchase in self._planned_purchases:
+            if purchase.id == purchase_id:
+                return purchase
+        return None
+
+    def remove_planned_purchase(self, purchase_id: str) -> None:
+        self._planned_purchases = [p for p in self._planned_purchases if p.id != purchase_id]
+
+    def calculate_total_planned(self) -> Decimal:
+        return sum((p.calculate_estimated_cost() for p in self._planned_purchases), Decimal("0"))
 
 
 @dataclass(frozen=True)

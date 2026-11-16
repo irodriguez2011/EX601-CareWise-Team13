@@ -3,20 +3,15 @@ from __future__ import annotations
 
 from abc import ABC, abstractmethod
 
-from .domain import CategoryBudget, EligibleProduct, ProductCatalog
+from carewise.domain.models import CategoryBudget
+from carewise.domain.repositories import BudgetRepository
+
+from .domain import EligibleProduct, ProductCatalog
 
 
 class ProductRepository(ABC):
     @abstractmethod
     def load_catalog(self) -> ProductCatalog: ...
-
-
-class BudgetRepository(ABC):
-    @abstractmethod
-    def find_by_id(self, budget_id: str) -> CategoryBudget: ...
-
-    @abstractmethod
-    def save(self, budget: CategoryBudget) -> None: ...
 
 
 class InMemoryProductRepository(ProductRepository):
@@ -31,12 +26,13 @@ class InMemoryProductRepository(ProductRepository):
 
 class InMemoryBudgetRepository(BudgetRepository):
     def __init__(self, budgets: list[CategoryBudget]):
-        self._budgets = {b.id: b for b in budgets}
+        self._budgets = {b.budget_id: b for b in budgets}
         self.save_count = 0
 
-    def find_by_id(self, budget_id: str) -> CategoryBudget:
-        return self._budgets[budget_id]
+    def find_by_id(self, budget_id: str) -> CategoryBudget | None:
+        return self._budgets.get(budget_id)
 
-    def save(self, budget: CategoryBudget) -> None:
-        self._budgets[budget.id] = budget
+    def save(self, budget: CategoryBudget) -> CategoryBudget:
+        self._budgets[budget.budget_id] = budget
         self.save_count += 1
+        return budget

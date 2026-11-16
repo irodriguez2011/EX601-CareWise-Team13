@@ -8,7 +8,8 @@ from decimal import Decimal as D
 
 import pytest
 
-from carewise.budget.domain import AlertType, CategoryBudget, Transaction
+from carewise.budget.domain import AlertType
+from carewise.domain.models import CategoryBudget, Transaction
 from .conftest import (ACCOUNT, DENTAL, OWNER, PLAN_END, PLAN_START,
                                    STRANGER, VISION)
 
@@ -136,7 +137,7 @@ def test_T26_negative_spent_is_rejected(service, alerts, dental_400_at_75):  # P
 
 
 def test_T27_threshold_100_percent_alerts_at_budget_not_exceeded(service, alerts):  # B-B3
-    b = CategoryBudget(ACCOUNT, DENTAL, D("400.00"), D("100"), PLAN_START, PLAN_END)
+    b = CategoryBudget(None, ACCOUNT, DENTAL, D("400.00"), D("100"), PLAN_START, PLAN_END)
     alert = service.evaluate_budget(b, D("400.00"))
     assert alert.alert_type is AlertType.THRESHOLD_REACHED
     assert len(alerts.all()) == 1
@@ -172,12 +173,12 @@ def test_T30_new_crossing_after_budget_raised_alerts_again(service, budgets, ale
 # ---------------------------------------------------------------------------
 @pytest.fixture
 def spring_budget():
-    return CategoryBudget(ACCOUNT, DENTAL, D("400.00"), D("75"),
+    return CategoryBudget(None, ACCOUNT, DENTAL, D("400.00"), D("75"),
                           date(2026, 3, 1), date(2026, 5, 31))
 
 
 def tx(day, amount="10.00", account=ACCOUNT, category=DENTAL):
-    return Transaction(account, category.category_id, day, D(amount))
+    return Transaction("t-test", account, category.category_id, D(amount), day)
 
 
 @pytest.mark.parametrize("tid, txn, counts", [
