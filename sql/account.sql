@@ -32,7 +32,7 @@ INSERT INTO fsa_accounts (account_id, account_number, user_id, account_status) V
  ('FSA005', '****3318', 'u00456781',  'active'),
  ('FSA006', '****5504', 'u00456781',  'closed');
 
-INSERT INTO plan_years (plan_year_id, account_id, year_number, total_amount, start_date, end_date) VALUES
+INSERT INTO plan_years (plan_year_id, account_id, year, total_amount, start_date, end_date) VALUES
  ('FSA001-2022', 'FSA001', 2022, 1500, '2022-01-01', '2022-12-31'),
  ('FSA001-2023', 'FSA001', 2023, 1800, '2023-01-01', '2023-12-31'),
  ('FSA001-2024', 'FSA001', 2024, 2000, '2024-01-01', '2024-12-31'),

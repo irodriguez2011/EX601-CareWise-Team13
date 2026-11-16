@@ -103,6 +103,7 @@ have it, but differently. **Decision** = a choice the PDF leaves open.
 | 11 | Grace period length | Domain model: `lengthDays (90)`; risk table: accept configurable dates | Any start and end date is accepted; 90 days appears only in the dummy data | Decision | [011](adr/DASH-ADR-011-grace-period-configurable.md) |
 | 12 | Controller methods | Section 6.3 lists `open_dashboard`, `view_balance`, `view_history`, `view_deadline_notice`, `view_budgets` | All five exist; the API only calls `open_dashboard` | Decision | [012](adr/DASH-ADR-012-keep-controller-methods.md) |
 | 13 | JSON cache | "Cached JSON file" (Section 6.2; ADR-001 in `lim_a1_v3.pdf`); no layout given | FDX (Financial Data Exchange) layout, field names unverified; no live FDX call | Changed | [013](adr/DASH-ADR-013-json-follows-fdx.md) |
+| 14 | Shared domain | Section 6.2: one set of entities and repository interfaces shared by all three slices | One `CategoryBudget`, `SpendingCategory`, `Transaction` and `FSAAccount` in `domain/models.py`; `BudgetRepository`/`AlertRepository` in `domain/repositories.py`; `plan_years.year_number` renamed `year`; `update_budget` back on `CategoryBudget` | Changed | [014](adr/DASH-ADR-014-one-shared-domain.md) |
 | 15 | Error logging | Not described | Frontend error log + Retry; backend writes 4xx/5xx to `logs/api.log` | Added | [015](adr/DASH-ADR-015-error-log.md) |
 
 Smaller differences that were found but **not** decided in this review (the code
