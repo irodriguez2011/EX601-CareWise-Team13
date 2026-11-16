@@ -4,8 +4,10 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from .domain import AlertType, BudgetAlert, CategoryBudget, SpendingCategory
-from .repositories import AlertRepository, BudgetRepository, FSARepository
+from carewise.domain.models import CategoryBudget, SpendingCategory
+from carewise.domain.repositories import AlertRepository, BudgetRepository, FSARepository
+
+from .domain import AlertType, BudgetAlert
 
 
 class BudgetService:
@@ -25,8 +27,8 @@ class BudgetService:
                       amount: Decimal, alert_threshold: Decimal,
                       start_date: date, end_date: date) -> CategoryBudget:
         self._authorize(user_id, account_id)                       # Rule 5 first
-        budget = CategoryBudget(account_id, category, amount, alert_threshold,
-                                start_date, end_date)              # Rules 1, 2
+        budget = CategoryBudget(None, account_id, category, amount, alert_threshold,
+                                start_date, end_date)              # Rules 1, 2; new id
         return self._budgets.save(budget)                          # save is last
 
     def update_budget(self, user_id: str, budget_id: str, amount: Decimal,

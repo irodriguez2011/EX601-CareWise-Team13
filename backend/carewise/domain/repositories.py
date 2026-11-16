@@ -4,10 +4,16 @@ Domain and presentation code depend on these, never on Json*/Postgres* classes.
 Every implementation keeps the same contract (Liskov): a missing account is
 None, an unknown user is None, a user without accounts is an empty list.
 """
+from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from datetime import date
+from typing import TYPE_CHECKING
 
-from .models import FSAAccount, Transaction, User
+from .models import CategoryBudget, FSAAccount, Transaction, User
+
+if TYPE_CHECKING:
+    from carewise.budget.domain import BudgetAlert
 
 
 class FSARepository(ABC):
@@ -28,3 +34,24 @@ class TransactionRepository(ABC):
     @abstractmethod
     def find_for_period(self, account_id: str, start_date: date, end_date: date,
                         category_id: str | None = None) -> list[Transaction]: ...
+
+
+class BudgetRepository(ABC):
+    """Shared by budget setup and products: a missing budget is None; save returns it."""
+
+    @abstractmethod
+    def find_by_id(self, budget_id: str) -> CategoryBudget | None: ...
+
+    @abstractmethod
+    def save(self, budget: CategoryBudget) -> CategoryBudget: ...
+
+
+class AlertRepository(ABC):
+    @abstractmethod
+    def save(self, alert: BudgetAlert) -> BudgetAlert: ...
+
+    @abstractmethod
+    def find_for_budget(self, budget_id: str) -> list[BudgetAlert]: ...
+
+    @abstractmethod
+    def resolve_active(self, budget_id: str) -> int: ...

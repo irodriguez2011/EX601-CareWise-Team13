@@ -23,9 +23,9 @@ def fetch_account_documents(connection: DatabaseConnection, where: str = "",
             f"SELECT account_id, account_number, user_id, account_status "
             f"FROM fsa_accounts {where} ORDER BY account_id", params)
         years = db.fetch_all(
-            f"SELECT plan_year_id, account_id, year_number, total_amount, start_date, end_date "
+            f"SELECT plan_year_id, account_id, year, total_amount, start_date, end_date "
             f"FROM plan_years WHERE account_id IN ({accounts_of}) "
-            f"ORDER BY account_id, year_number", params)
+            f"ORDER BY account_id, year", params)
         graces = db.fetch_all(
             f"SELECT plan_year_id, start_date, end_date FROM grace_periods "
             f"WHERE plan_year_id IN ({years_of})", params)
@@ -43,7 +43,7 @@ def fetch_account_documents(connection: DatabaseConnection, where: str = "",
             g = grace_by_year.get(py["plan_year_id"])
             plan_years.append({
                 "plan_year_id": py["plan_year_id"],
-                "year": py["year_number"],
+                "year": py["year"],
                 "total_amount": as_money(py["total_amount"]),
                 "start_date": as_date(py["start_date"]),
                 "end_date": as_date(py["end_date"]),

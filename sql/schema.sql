@@ -25,12 +25,12 @@ CREATE TABLE fsa_accounts (
 CREATE TABLE plan_years (
     plan_year_id  VARCHAR(40)   PRIMARY KEY,
     account_id    VARCHAR(40)   NOT NULL REFERENCES fsa_accounts (account_id),
-    year_number   INTEGER       NOT NULL,
+    year          INTEGER       NOT NULL,
     total_amount  NUMERIC(12,2) NOT NULL CHECK (total_amount >= 0),
     start_date    DATE          NOT NULL,
     end_date      DATE          NOT NULL,
     CHECK (end_date >= start_date),
-    UNIQUE (account_id, year_number)
+    UNIQUE (account_id, year)
 );
 
 -- A plan year has at most one grace period (UNIQUE on plan_year_id).

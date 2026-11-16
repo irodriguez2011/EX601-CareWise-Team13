@@ -1,35 +1,12 @@
-"""Repository abstractions (ADR-002) and in-memory implementations for tests."""
+"""In-memory implementations of the shared repository interfaces, for tests."""
 from __future__ import annotations
 
 import copy
-from abc import ABC, abstractmethod
 
-from .domain import BudgetAlert, CategoryBudget, FSAAccount
+from carewise.domain.models import CategoryBudget, FSAAccount
+from carewise.domain.repositories import AlertRepository, BudgetRepository, FSARepository
 
-
-# ---- repository interfaces (ADR-002) ----
-class FSARepository(ABC):
-    @abstractmethod
-    def find_account(self, account_id: str) -> FSAAccount | None: ...
-
-
-class BudgetRepository(ABC):
-    @abstractmethod
-    def find_by_id(self, budget_id: str) -> CategoryBudget | None: ...
-
-    @abstractmethod
-    def save(self, budget: CategoryBudget) -> CategoryBudget: ...
-
-
-class AlertRepository(ABC):
-    @abstractmethod
-    def save(self, alert: BudgetAlert) -> BudgetAlert: ...
-
-    @abstractmethod
-    def find_for_budget(self, budget_id: str) -> list[BudgetAlert]: ...
-
-    @abstractmethod
-    def resolve_active(self, budget_id: str) -> int: ...
+from .domain import BudgetAlert
 
 
 class InMemoryFSARepository(FSARepository):
@@ -38,6 +15,12 @@ class InMemoryFSARepository(FSARepository):
 
     def find_account(self, account_id):
         return self._accounts.get(account_id)
+
+    def find_accounts_for_user(self, user_id):
+        return [a for a in self._accounts.values() if a.user_id == user_id]
+
+    def find_user(self, user_id):
+        return None   # this fake holds accounts only, no User records
 
 
 class InMemoryBudgetRepository(BudgetRepository):

@@ -36,6 +36,8 @@ not the user's words.
 | [DASH-ADR-011](DASH-ADR-011-grace-period-configurable.md) | Grace period stays configurable (any dates) | Decision | No |
 | [DASH-ADR-012](DASH-ADR-012-keep-controller-methods.md) | Keep the four extra controller view methods | Decision | No |
 | [DASH-ADR-013](DASH-ADR-013-json-follows-fdx.md) | The JSON cache follows the FDX layout; no live FDX integration | Changed | Yes |
+| [DASH-ADR-014](DASH-ADR-014-one-shared-domain.md) | One shared domain model and repository interfaces for all three slices | Changed | Yes |
+| [DASH-ADR-015](DASH-ADR-015-error-log.md) | Log API errors in the frontend and to a backend log file | Added | Yes |
 
 ## Open items these records depend on
 * DASH-ADR-013: the FDX field names are unverified until checked against the specification.
