@@ -1,0 +1,113 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import Dashboard from '../src/components/Dashboard';
+import { ApiError } from '../src/api/dashboardApi';
+import { ACCOUNTS, FSA001_2025, FSA001_2026, FSA002_GRACE, USER_ID, WITH_GRACE_BALANCE } from './fixtures';
+
+function makeApi(overrides = {}) {
+  return {
+    fetchAccounts: vi.fn(() => Promise.resolve(ACCOUNTS)),
+    fetchDashboard: vi.fn(({ accountId, year }) => {
+      if (accountId === 'FSA002') return Promise.resolve(FSA002_GRACE);
+      return Promise.resolve(year === 2025 ? FSA001_2025 : FSA001_2026);
+    }),
+    ...overrides,
+  };
+}
+
+describe('Dashboard page (Screen 1)', () => {
+  it('loads the first account and shows notice, bars, donut, budgets and years', async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} asOf="2026-10-16" api={api} />);
+    expect(await screen.findByRole('alert')).toHaveTextContent('$1,171 expires in 76 days');
+    expect(api.fetchAccounts).toHaveBeenCalledWith(USER_ID);
+    expect(api.fetchDashboard).toHaveBeenLastCalledWith({
+      userId: USER_ID, accountId: 'FSA001', year: null, balanceType: 'spent', asOf: '2026-10-16',
+    });
+    expect(screen.getByTestId('balance-spent')).toHaveTextContent('$829');
+    expect(screen.getByTestId('donut-total')).toHaveTextContent('$829');
+    expect(screen.getByText('⚠ Alert: 75% threshold reached')).toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Past years' })).toHaveTextContent('2026 current202520242023');
+  });
+
+  it('places the deadline notice above the balance and panels', async () => {
+    render(<Dashboard userId={USER_ID} api={makeApi()} />);
+    const notice = await screen.findByRole('alert');
+    const balance = screen.getByRole('region', { name: 'FSA balance' });
+    // eslint-disable-next-line no-bitwise
+    expect(notice.compareDocumentPosition(balance) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('switching to the Remaining tab refetches with balance_type=remaining', async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} api={api} />);
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('tab', { name: 'Remaining' }));
+    await waitFor(() => expect(api.fetchDashboard).toHaveBeenLastCalledWith(
+      expect.objectContaining({ balanceType: 'remaining' })));
+  });
+
+  it('clicking a past year loads that year and keeps the year row', async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} api={api} />);
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('button', { name: '2025' }));
+    await waitFor(() => expect(screen.getByTestId('balance-spent')).toHaveTextContent('$1,840'));
+    expect(api.fetchDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ year: 2025 }));
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument(); // no notice for a closed year
+    expect(screen.getByRole('button', { name: '2025' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('button', { name: /^2026\s*current$/ })).toBeInTheDocument();
+  });
+
+  it('switching account resets the year and shows that account (grace deadline)', async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} api={api} />);
+    await screen.findByRole('alert');
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Account' }), 'FSA002');
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Deadline Mar 31, 2027.'));
+    expect(api.fetchDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ accountId: 'FSA002', year: null }));
+  });
+
+  it('shows the grace-period balance line when the API sends one', async () => {
+    const api = makeApi({ fetchDashboard: vi.fn(() => Promise.resolve(WITH_GRACE_BALANCE)) });
+    render(<Dashboard userId={USER_ID} api={api} />);
+    expect(await screen.findByTestId('grace-balance')).toHaveTextContent('2025 grace period · $1,000 left');
+  });
+
+  it.each([
+    [403, 'user may not view this account', /don't have access/i],
+    [404, 'not found: FSA001', /not found/i],
+    [0, 'Network error: backend unreachable', /can't reach the carewise server/i],
+  ])('shows a friendly message for %s and Retry refetches', async (status, detail, expected) => {
+    const fetchDashboard = vi.fn()
+      .mockRejectedValueOnce(new ApiError(status, detail))
+      .mockResolvedValue(FSA001_2026);
+    render(<Dashboard userId={USER_ID} api={makeApi({ fetchDashboard })} />);
+    expect(await screen.findByText(expected)).toBeInTheDocument();
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('$1,171');
+  });
+
+  it('with no active plan year: hides the panels but keeps the history years', async () => {
+    const noCurrent = {
+      ...FSA001_2026, plan_year: null, balance: null, balance_type: null,
+      deadline_notice: null, budgets: [],
+      history: [{ year: 2026, total: 2000, spent: 829, remaining: 1171 }, ...FSA001_2026.history.slice(0, 2)],
+    };
+    const api = makeApi({ fetchDashboard: vi.fn(() => Promise.resolve(noCurrent)) });
+    render(<Dashboard userId={USER_ID} api={api} />);
+    expect(await screen.findByText(/no plan year is active/i)).toBeInTheDocument();
+    expect(screen.queryByRole('region', { name: 'Category budgets' })).not.toBeInTheDocument();
+    expect(screen.getByRole('group', { name: 'Past years' })).toHaveTextContent('202620252024');
+    await userEvent.click(screen.getByRole('button', { name: '2025' }));
+    expect(api.fetchDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ year: 2025 }));
+  });
+
+  it('shows a message when the user has no linked account', async () => {
+    const api = makeApi({ fetchAccounts: vi.fn(() => Promise.resolve([])) });
+    render(<Dashboard userId="u00789120" api={api} />);
+    expect(await screen.findByText(/no linked fsa account/i)).toBeInTheDocument();
+    expect(api.fetchDashboard).not.toHaveBeenCalled();
+  });
+});

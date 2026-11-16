@@ -1,0 +1,74 @@
+# CareWise dashboard: React frontend
+
+Screen 1 (Dashboard) of CareWise, built from the team design
+(`Checkpoint_1_EX601-CareWise-Team13.docx.pdf`), the dashboard slice design
+(`lim_a1_v3.pdf`) and the Screen 1 wireframe. It reads the existing FastAPI backend
+(`backend/carewise/presentation/api.py`) and does no balance or deadline calculation
+itself: the numbers and the deadline text come from the backend domain.
+
+## Requirements
+Node.js 20+ and npm (tested with Node 26.13.1, npm 11.20.0). The backend from the repo root.
+
+## Run
+```bash
+# terminal 1, repo root: the API on http://127.0.0.1:8000
+uvicorn carewise.presentation.api:app --reload --app-dir backend
+
+# terminal 2
+cd frontend
+npm install
+npm run dev          # http://localhost:5173 (the port the backend's CORS allows)
+```
+Port 5173 is fixed (`strictPort`). If another Vite app already uses it, stop that app first.
+
+Optional settings (copy `.env.example` to `.env`):
+| Variable | Default | Meaning |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://127.0.0.1:8000` | where the FastAPI backend runs |
+| `VITE_USER_ID` | `u00122344` | dummy user until login exists |
+
+Demo dates: add `?as_of=YYYY-MM-DD` to the page URL to fix "today" on the backend.
+* `?as_of=2026-10-16`: FSA001 shows "$1,171 expires in 76 days. Deadline Dec 31, 2026."
+* `?as_of=2027-01-15`, then pick account `****7730` (FSA002): grace-period deadline Mar 31, 2027.
+
+## Test
+```bash
+npm test             # Vitest + React Testing Library, all tests in fe_test/
+npm run build        # production build into dist/
+```
+The tests use responses captured from the real API (`fe_test/fixtures.js`) and a mocked
+API, so no server is needed.
+
+## What the page shows
+| Area | Requirement | Source field |
+|---|---|---|
+| Deadline notice above the dashboard (90-day window, annual deadline first, then grace end) | FR-03, FR-04, DASH-ADR-010 | `deadline_notice` |
+| Spent and Total bars | FR-01 | `balance` |
+| Grace-period line (only during an active grace period) | FR-04 / G4 | `grace_balance` |
+| Spent / Remaining tabs with a donut by category | FR-01 (balance type) | `balance`, `budgets[].spent/remaining` |
+| Category budgets with threshold tick and alert / exceeded line (read-only) | FR-05, DASH-ADR-002 | `budgets[]` |
+| Past years: current year + up to 3 earlier years | FR-02, ADR-001 | `plan_year`, `history[]` |
+| Account selector | FR-01 | `/api/accounts` |
+| Error message + Retry; errors logged | DASH-ADR-015 | HTTP status / `detail` |
+
+**Not included (omitted in the design):** custom date ranges (ADR-001), creating, storing or
+acknowledging alerts, budget editing, the Budget setup and Products pages, login, account linking.
+
+## Differences from the wireframe
+* The account label is "FSA · ****4821": the provider name ("Aetna") is not in the API or database.
+* The notice text is exactly the backend's: "Deadline Dec 31, 2026." (no colon).
+* Category colours are the wireframe hues stepped darker to meet contrast on the dark
+  surface; "Other" is neutral grey because the wireframe's indigo is hard to tell apart
+  from Medical devices' purple.
+* "Budget setup", "Products" and "+ Set up a budget" are shown but disabled (other slices, not built yet).
+* When some spending or remaining money is outside every budget, the donut adds a grey
+  "Not budgeted" segment so the ring adds up to the centre figure.
+
+## Layout
+```
+src/api/dashboardApi.js     fetch calls to /api/accounts and /api/dashboard, ApiError
+src/utils/errorLog.js       error log + friendly messages (DASH-ADR-015)
+src/utils/format.js         money format, category colours, limits
+src/components/             Dashboard (page) and its parts
+fe_test/                    all frontend tests, fixtures and setup
+```

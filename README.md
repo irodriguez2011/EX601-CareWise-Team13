@@ -14,3 +14,15 @@ A React and Python HSA budgeting app developed with AI-assisted software enginee
 - Frontend: React
 - Backend: Python
 - AI Integration: Assisted software engineering workflow
+## Run the dashboard locally
+```bash
+# 1. backend API (FastAPI on http://127.0.0.1:8000)
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn carewise.presentation.api:app --reload --app-dir backend
+
+# 2. frontend (React + Vite on http://localhost:5173), in a second terminal
+cd frontend && npm install && npm run dev
+```
+Tests: `pytest` (backend) and `cd frontend && npm test` (frontend, tests in `frontend/fe_test/`).
+Details: [`docs/dashboard_update.md`](docs/dashboard_update.md) and [`frontend/README.md`](frontend/README.md).

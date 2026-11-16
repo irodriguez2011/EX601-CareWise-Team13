@@ -3,13 +3,22 @@
 CAREWISE_BACKEND=json      (default) read data/accounts.json and data/transactions.json
 CAREWISE_BACKEND=postgres  read PostgreSQL; set CAREWISE_DATABASE_URL
 CAREWISE_DATA_DIR          folder with the JSON cache (default: ./data)
+CAREWISE_LOG_DIR           folder for api.log, the error log (default: ./logs, DASH-ADR-015)
 """
+import logging
 import os
 from datetime import date
+from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exception_handlers import (
+    http_exception_handler, request_validation_exception_handler,
+)
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from carewise.data.database import PsycopgConnection
 from carewise.data.json_repositories import JsonFSARepository, JsonTransactionRepository
@@ -22,6 +31,32 @@ from .dashboard_controller import DashboardController
 from .dashboard_view import DashboardViewModel
 
 DEFAULT_DATA_DIR = Path(__file__).resolve().parents[3] / "data"
+DEFAULT_LOG_DIR = Path(__file__).resolve().parents[3] / "logs"
+
+logger = logging.getLogger("carewise.api")
+
+
+def configure_logging(log_dir: str | Path | None = None) -> Path:
+    """Error log (DASH-ADR-015): every 4xx/5xx reply goes to <log_dir>/api.log,
+    rotated at 1 MB with 3 old copies kept. Returns the log file path."""
+    folder = Path(log_dir or os.environ.get("CAREWISE_LOG_DIR", DEFAULT_LOG_DIR))
+    folder.mkdir(parents=True, exist_ok=True)
+    log_file = folder / "api.log"
+    for old in list(logger.handlers):  # re-configuring (tests) replaces the file handler
+        logger.removeHandler(old)
+        old.close()
+    handler = RotatingFileHandler(log_file, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    logger.addHandler(handler)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
+    return log_file
+
+
+def _log_error_reply(request: Request, status: int, detail) -> None:
+    target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    level = logging.ERROR if status >= 500 else logging.WARNING
+    logger.log(level, "%s %s -> %s %s", request.method, target, status, detail)
 
 
 def build_repositories() -> tuple[FSARepository, TransactionRepository]:
@@ -41,6 +76,28 @@ app.add_middleware(  # lets a React dev server (Vite) call this API later
     CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["GET"],
     allow_headers=["*"],
 )
+configure_logging()
+
+
+# --- error log (DASH-ADR-015): log, then reply exactly as FastAPI would --------
+
+@app.exception_handler(StarletteHTTPException)
+async def log_http_error(request: Request, exc: StarletteHTTPException):
+    _log_error_reply(request, exc.status_code, exc.detail)  # 403, 404 (ours or unknown route)
+    return await http_exception_handler(request, exc)
+
+
+@app.exception_handler(RequestValidationError)
+async def log_validation_error(request: Request, exc: RequestValidationError):
+    _log_error_reply(request, 422, exc.errors())  # e.g. year=abc
+    return await request_validation_exception_handler(request, exc)
+
+
+@app.exception_handler(Exception)
+async def log_unexpected_error(request: Request, exc: Exception):
+    target = request.url.path + (f"?{request.url.query}" if request.url.query else "")
+    logger.error("%s %s -> 500 %s", request.method, target, exc, exc_info=exc)
+    return JSONResponse(status_code=500, content={"detail": "Internal server error"})
 
 
 @app.get("/api/accounts")
