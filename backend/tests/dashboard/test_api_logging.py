@@ -46,7 +46,7 @@ def test_404_is_logged_as_warning(client, log_file):
 
 
 def test_403_is_logged_as_warning(client, log_file):
-    reply = client.get("/api/dashboard", params={"user_id": USER, "account_id": "FSA003"})
+    reply = client.get("/api/dashboard", params={"user_id": USER, "account_id": "FSA005"})   # Linda's account
     assert reply.status_code == 403
     text = read(log_file)
     assert "WARNING" in text and "-> 403 user may not view this account" in text

@@ -1,9 +1,22 @@
 import { colorFor, formatMoney, percentOf } from '../utils/format';
 
+// Shopping bag (the "Eligible Products" link); decorative, the link carries the name.
+function ShoppingBagIcon() {
+  return (
+    <svg className="budgets__products-icon" viewBox="0 0 24 24" width="16" height="16" fill="none"
+      stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 7h12l1 13H5L6 7z" />
+      <path d="M9 10V6a3 3 0 0 1 6 0v4" />
+    </svg>
+  );
+}
+
 // FR-05 / DASH-ADR-002: read-only category budgets with their alert flags from the API.
 // Nothing is created, stored or acknowledged here: "Edit" and "+ Set up a budget" open the
 // Budget setup page (budget slice), which owns every change (FR-06, FR-07).
-export default function BudgetList({ budgets, planYear, setupHref, editHref }) {
+// productsHref is given only while the donut shows Remaining for the current plan year; then a
+// budget with money left gets an "Eligible Products" link to the Products page for it.
+export default function BudgetList({ budgets, planYear, setupHref, editHref, productsHref }) {
   const rows = [...(budgets ?? [])].sort((a, b) => b.spent - a.spent);
   return (
     <section className="panel" aria-label="Category budgets">
@@ -22,6 +35,13 @@ export default function BudgetList({ budgets, planYear, setupHref, editHref }) {
                 </span>
                 <span className="budgets__nums">
                   {formatMoney(b.spent)} of {formatMoney(b.amount)} · {formatMoney(b.remaining)} left
+                  {productsHref && b.remaining > 0 && (
+                    <a className="budgets__products" href={productsHref(b)}
+                      aria-label={`Eligible Products for ${b.category}`}>
+                      <ShoppingBagIcon />
+                      <span className="budgets__tooltip" role="tooltip" aria-hidden="true">Shop eligible products</span>
+                    </a>
+                  )}
                   {editHref && (
                     <a className="budgets__edit" href={editHref(b)}
                       aria-label={`Edit ${b.category} budget`}>Edit</a>

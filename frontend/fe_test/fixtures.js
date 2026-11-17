@@ -15,7 +15,7 @@ export const FSA001_2026 = {
   balance: { total: 2000, spent: 829, remaining: 1171 },
   balance_type: 'spent',
   grace_balance: null,
-  deadline_notice: '$1,171 expires in 76 days. Deadline Dec 31, 2026.',
+  deadline_notice: '$1,171 will expire in 76 days on Dec 31, 2026.',
   budgets: [
     { budget_id: 'b-fsa001-dental', category: 'Dental', amount: 400, spent: 300, remaining: 100, alert_threshold: 75, threshold_reached: true, exceeded: false },
     { budget_id: 'b-fsa001-devices', category: 'Medical devices', amount: 200, spent: 100, remaining: 100, alert_threshold: 75, threshold_reached: false, exceeded: false },
@@ -48,7 +48,7 @@ export const FSA002_GRACE = {
   balance: { total: 2500, spent: 1000, remaining: 1500 },
   balance_type: 'spent',
   grace_balance: null,
-  deadline_notice: '$1,500 expires in 75 days. Deadline Mar 31, 2027.',
+  deadline_notice: '$1,500 will expire in 75 days on Mar 31, 2027.',
   budgets: [],
   history: [{ year: 2025, total: 1500, spent: 500, remaining: 1000 }],
 };

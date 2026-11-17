@@ -15,7 +15,7 @@ from carewise.data.json_repositories import JsonBudgetRepository, JsonFSAReposit
 from carewise.presentation import api
 
 DATA = Path(__file__).resolve().parents[3] / "data" / "accounts.json"
-MARIA, JORDAN = "u00122344", "u98765252"     # FSA001 belongs to Maria
+MARIA, LINDA = "u00122344", "u00456781"      # FSA001 belongs to Maria, FSA005 to Linda
 AS_OF = "2026-10-16"
 
 
@@ -57,7 +57,7 @@ def test_setup_options_for_the_dashboard_link(client):
     data = reply.json()
     assert data["plan_year"] == {"plan_year_id": "FSA001-2026", "year": 2026,
                                  "start_date": "2026-01-01", "end_date": "2026-12-31"}
-    assert data["plan_years"] == [2026, 2025, 2024, 2023, 2022]
+    assert data["plan_years"] == [2026, 2025, 2024, 2023]
     assert len(data["categories"]) == 7
     dental = next(b for b in data["budgets"] if b["budget_id"] == "b-fsa001-dental")
     assert (dental["amount"], dental["alert_threshold"], dental["threshold_amount"]) == (400, 75, 300)
@@ -71,7 +71,7 @@ def test_setup_without_year_opens_the_current_plan_year(client):
 
 
 @pytest.mark.parametrize("user, account, year, status", [
-    (JORDAN, "FSA001", 2026, 403),        # not the owner (I3)
+    (LINDA, "FSA001", 2026, 403),        # not the owner (I3)
     (MARIA, "FSA999", 2026, 403),         # unknown account: same answer as T40
     (MARIA, "FSA001", 2019, 404),         # no such plan year
 ])
@@ -105,7 +105,7 @@ def test_create_saves_and_the_dashboard_shows_it(client, path):
     ({"start_date": "2025-12-01", "end_date": "2026-03-31"}, 422),     # outside plan year
     ({"start_date": "2026-03-01", "end_date": "2026-02-28"}, 422),     # end before start
     ({"budget_amount": "10.001"}, 422),                                # more than cents
-    ({"user_id": JORDAN}, 403),                                        # I3
+    ({"user_id": LINDA}, 403),                                        # I3
     ({"year": 2019}, 404),
 ])
 def test_create_rejections_save_nothing(client, path, changes, status):
@@ -152,7 +152,7 @@ def test_update_from_the_dashboard_edit_link_shows_on_the_dashboard(client, path
 @pytest.mark.parametrize("kwargs, status", [
     ({"threshold": "0"}, 422),                    # R3: rejected, unchanged (I1)
     ({"amount": "-1.00"}, 422),
-    ({"user": JORDAN}, 403),                      # I3
+    ({"user": LINDA}, 403),                      # I3
     ({"budget_id": "no-such-budget"}, 404),
 ])
 def test_update_rejections_change_nothing(client, path, kwargs, status):
@@ -177,7 +177,7 @@ def test_cors_lets_the_react_dev_server_post(client):
 
 
 def test_errors_are_logged(client, path):
-    put(client, user=JORDAN)
+    put(client, user=LINDA)
     for handler in api.logger.handlers:
         handler.flush()
     log = (path.parent / "api.log").read_text()

@@ -336,4 +336,5 @@ class DeadlineNotification:
         else:
             when = f"in {self.days_left} days"
         d = self.deadline
-        return f"{money} expires {when}. Deadline {d:%b} {d.day}, {d.year}."
+        # DASH-ADR-017: one sentence, e.g. "$1,171 will expire in 76 days on Dec 31, 2026."
+        return f"{money} will expire {when} on {d:%b} {d.day}, {d.year}."

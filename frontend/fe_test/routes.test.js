@@ -1,4 +1,4 @@
-import { ROUTES, budgetSetupHref, buildHref, dashboardHref } from '../src/routes';
+import { ROUTES, budgetSetupHref, buildHref, dashboardHref, productsHref } from '../src/routes';
 
 describe('routes', () => {
   it('budget setup link carries user, account and plan year (Checkpoint 1 show_setup_options)', () => {
@@ -23,5 +23,10 @@ describe('routes', () => {
 
   it('buildHref with nothing to carry is just the path', () => {
     expect(buildHref(ROUTES.dashboard)).toBe('/');
+  });
+
+  it('Eligible Products opens the Products page for that budget, keeping as_of', () => {
+    expect(productsHref({ userId: 'u1', accountId: 'FSA001', budgetId: 'b-fsa001-dental' }, '?as_of=2026-10-16'))
+      .toBe('/products?as_of=2026-10-16&user_id=u1&account_id=FSA001&budget_id=b-fsa001-dental');
   });
 });

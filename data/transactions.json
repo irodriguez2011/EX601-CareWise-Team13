@@ -2,396 +2,6 @@
   "transactions": [
     {
       "depositTransaction": {
-        "transactionId": "T013",
-        "accountId": "FSA001",
-        "postedTimestamp": "2022-06-15T00:00:00Z",
-        "description": "2022 spending",
-        "amount": "1000.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T021",
-        "accountId": "FSA006",
-        "postedTimestamp": "2022-07-01T00:00:00Z",
-        "description": "2022 spending",
-        "amount": "100.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-other"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T024",
-        "accountId": "FSA007",
-        "postedTimestamp": "2023-02-15T00:00:00Z",
-        "description": "2023 dental work",
-        "amount": "450.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T042",
-        "accountId": "FSA007",
-        "postedTimestamp": "2023-04-15T00:00:00Z",
-        "description": "2023 eye care",
-        "amount": "300.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-vision"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T012",
-        "accountId": "FSA001",
-        "postedTimestamp": "2023-06-15T00:00:00Z",
-        "description": "2023 spending",
-        "amount": "1800.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T043",
-        "accountId": "FSA007",
-        "postedTimestamp": "2023-06-15T00:00:00Z",
-        "description": "2023 prescriptions",
-        "amount": "250.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T044",
-        "accountId": "FSA007",
-        "postedTimestamp": "2023-08-15T00:00:00Z",
-        "description": "2023 therapy",
-        "amount": "200.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-mental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T025",
-        "accountId": "FSA007",
-        "postedTimestamp": "2024-02-15T00:00:00Z",
-        "description": "2024 dental work",
-        "amount": "600.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T027",
-        "accountId": "FSA008",
-        "postedTimestamp": "2024-02-15T00:00:00Z",
-        "description": "2024 prescriptions",
-        "amount": "500.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T045",
-        "accountId": "FSA007",
-        "postedTimestamp": "2024-04-15T00:00:00Z",
-        "description": "2024 eye care",
-        "amount": "380.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-vision"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T057",
-        "accountId": "FSA008",
-        "postedTimestamp": "2024-04-15T00:00:00Z",
-        "description": "2024 dental work",
-        "amount": "450.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T011",
-        "accountId": "FSA001",
-        "postedTimestamp": "2024-06-15T00:00:00Z",
-        "description": "2024 spending",
-        "amount": "1975.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T046",
-        "accountId": "FSA007",
-        "postedTimestamp": "2024-06-15T00:00:00Z",
-        "description": "2024 prescriptions",
-        "amount": "320.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T058",
-        "accountId": "FSA008",
-        "postedTimestamp": "2024-06-15T00:00:00Z",
-        "description": "2024 eye care",
-        "amount": "300.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-vision"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T047",
-        "accountId": "FSA007",
-        "postedTimestamp": "2024-08-15T00:00:00Z",
-        "description": "2024 medical device",
-        "amount": "200.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-devices"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T059",
-        "accountId": "FSA008",
-        "postedTimestamp": "2024-08-15T00:00:00Z",
-        "description": "2024 first aid supplies",
-        "amount": "150.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-firstaid"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T048",
-        "accountId": "FSA007",
-        "postedTimestamp": "2024-10-15T00:00:00Z",
-        "description": "2024 first aid supplies",
-        "amount": "150.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-firstaid"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T026",
-        "accountId": "FSA007",
-        "postedTimestamp": "2025-02-15T00:00:00Z",
-        "description": "2025 dental work",
-        "amount": "700.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T028",
-        "accountId": "FSA008",
-        "postedTimestamp": "2025-02-15T00:00:00Z",
-        "description": "2025 dental work",
-        "amount": "650.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T017",
-        "accountId": "FSA003",
-        "postedTimestamp": "2025-04-01T00:00:00Z",
-        "description": "2025 spending",
-        "amount": "600.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-vision"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T049",
-        "accountId": "FSA007",
-        "postedTimestamp": "2025-04-15T00:00:00Z",
-        "description": "2025 eye care",
-        "amount": "420.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-vision"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T060",
-        "accountId": "FSA008",
-        "postedTimestamp": "2025-04-15T00:00:00Z",
-        "description": "2025 prescriptions",
-        "amount": "500.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T015",
-        "accountId": "FSA002",
-        "postedTimestamp": "2025-05-01T00:00:00Z",
-        "description": "2025 spending",
-        "amount": "500.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T010",
-        "accountId": "FSA001",
-        "postedTimestamp": "2025-06-15T00:00:00Z",
-        "description": "2025 spending",
-        "amount": "1815.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T050",
-        "accountId": "FSA007",
-        "postedTimestamp": "2025-06-15T00:00:00Z",
-        "description": "2025 prescriptions",
-        "amount": "380.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T061",
-        "accountId": "FSA008",
-        "postedTimestamp": "2025-06-15T00:00:00Z",
-        "description": "2025 eye care",
-        "amount": "350.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-vision"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T051",
-        "accountId": "FSA007",
-        "postedTimestamp": "2025-08-15T00:00:00Z",
-        "description": "2025 therapy",
-        "amount": "250.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-mental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T062",
-        "accountId": "FSA008",
-        "postedTimestamp": "2025-08-15T00:00:00Z",
-        "description": "2025 medical device",
-        "amount": "250.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-devices"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T052",
-        "accountId": "FSA007",
-        "postedTimestamp": "2025-10-15T00:00:00Z",
-        "description": "2025 other",
-        "amount": "150.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-other"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T009",
-        "accountId": "FSA001",
-        "postedTimestamp": "2025-12-31T00:00:00Z",
-        "description": "last day of 2025",
-        "amount": "25.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
         "transactionId": "T001",
         "accountId": "FSA001",
         "postedTimestamp": "2026-01-01T00:00:00Z",
@@ -405,63 +15,11 @@
     },
     {
       "depositTransaction": {
-        "transactionId": "T018",
-        "accountId": "FSA003",
-        "postedTimestamp": "2026-02-01T00:00:00Z",
-        "description": "2026 spending",
-        "amount": "400.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-vision"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T022",
-        "accountId": "FSA007",
-        "postedTimestamp": "2026-02-15T00:00:00Z",
-        "description": "2026 dental work",
-        "amount": "500.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T029",
-        "accountId": "FSA008",
-        "postedTimestamp": "2026-02-15T00:00:00Z",
-        "description": "2026 eye care",
-        "amount": "400.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-vision"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
         "transactionId": "T002",
         "accountId": "FSA001",
         "postedTimestamp": "2026-03-03T00:00:00Z",
         "description": "dental filling",
         "amount": "200.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T020",
-        "accountId": "FSA005",
-        "postedTimestamp": "2026-03-03T00:00:00Z",
-        "description": "dental work",
-        "amount": "850.00",
         "debitCreditMemo": "DEBIT",
         "carewise": {
           "categoryId": "c-dental"
@@ -548,193 +106,11 @@
     },
     {
       "depositTransaction": {
-        "transactionId": "T039",
-        "accountId": "FSA009",
-        "postedTimestamp": "2026-03-12T00:00:00Z",
-        "description": "dental crown",
-        "amount": "260.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T053",
-        "accountId": "FSA007",
-        "postedTimestamp": "2026-04-15T00:00:00Z",
-        "description": "2026 eye care",
-        "amount": "300.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-vision"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T063",
-        "accountId": "FSA008",
-        "postedTimestamp": "2026-04-15T00:00:00Z",
-        "description": "2026 dental work",
-        "amount": "550.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-dental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T016",
-        "accountId": "FSA002",
-        "postedTimestamp": "2026-05-01T00:00:00Z",
-        "description": "2026 spending",
-        "amount": "1000.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T040",
-        "accountId": "FSA009",
-        "postedTimestamp": "2026-05-20T00:00:00Z",
-        "description": "prescription",
-        "amount": "120.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T054",
-        "accountId": "FSA007",
-        "postedTimestamp": "2026-06-15T00:00:00Z",
-        "description": "2026 prescriptions",
-        "amount": "250.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T064",
-        "accountId": "FSA008",
-        "postedTimestamp": "2026-06-15T00:00:00Z",
-        "description": "2026 prescriptions",
-        "amount": "350.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T031",
-        "accountId": "FSA009",
-        "postedTimestamp": "2026-07-15T00:00:00Z",
-        "description": "therapy sessions",
-        "amount": "240.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-mental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T055",
-        "accountId": "FSA007",
-        "postedTimestamp": "2026-08-15T00:00:00Z",
-        "description": "2026 therapy",
-        "amount": "200.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-mental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T065",
-        "accountId": "FSA008",
-        "postedTimestamp": "2026-08-15T00:00:00Z",
-        "description": "2026 therapy",
-        "amount": "300.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-mental"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T019",
-        "accountId": "FSA003",
-        "postedTimestamp": "2026-09-30T00:00:00Z",
-        "description": "2026 spending",
-        "amount": "600.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-vision"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T041",
-        "accountId": "FSA009",
-        "postedTimestamp": "2026-10-02T00:00:00Z",
-        "description": "heating pad",
-        "amount": "80.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-devices"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T056",
-        "accountId": "FSA007",
-        "postedTimestamp": "2026-10-15T00:00:00Z",
-        "description": "2026 first aid supplies",
-        "amount": "150.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-firstaid"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T014",
+        "transactionId": "T009",
         "accountId": "FSA001",
-        "postedTimestamp": "2027-01-01T00:00:00Z",
-        "description": "first day of 2027",
-        "amount": "35.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-other"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T036",
-        "accountId": "FSA008",
-        "postedTimestamp": "2027-01-03T00:00:00Z",
-        "description": "dental filling",
-        "amount": "260.00",
+        "postedTimestamp": "2025-12-31T00:00:00Z",
+        "description": "last day of 2025",
+        "amount": "25.00",
         "debitCreditMemo": "DEBIT",
         "carewise": {
           "categoryId": "c-dental"
@@ -743,11 +119,63 @@
     },
     {
       "depositTransaction": {
-        "transactionId": "T032",
+        "transactionId": "T010",
+        "accountId": "FSA001",
+        "postedTimestamp": "2025-06-15T00:00:00Z",
+        "description": "2025 dental work",
+        "amount": "790.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T011",
+        "accountId": "FSA001",
+        "postedTimestamp": "2024-06-15T00:00:00Z",
+        "description": "2024 dental work",
+        "amount": "800.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T012",
+        "accountId": "FSA001",
+        "postedTimestamp": "2023-06-15T00:00:00Z",
+        "description": "2023 dental work",
+        "amount": "700.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T020",
+        "accountId": "FSA005",
+        "postedTimestamp": "2026-03-03T00:00:00Z",
+        "description": "dental work",
+        "amount": "850.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T022",
         "accountId": "FSA007",
-        "postedTimestamp": "2027-01-04T00:00:00Z",
-        "description": "dental cleaning",
-        "amount": "180.00",
+        "postedTimestamp": "2026-02-15T00:00:00Z",
+        "description": "2026 dental work",
+        "amount": "500.00",
         "debitCreditMemo": "DEBIT",
         "carewise": {
           "categoryId": "c-dental"
@@ -769,14 +197,66 @@
     },
     {
       "depositTransaction": {
-        "transactionId": "T037",
-        "accountId": "FSA008",
-        "postedTimestamp": "2027-01-06T00:00:00Z",
-        "description": "prescription",
-        "amount": "75.00",
+        "transactionId": "T024",
+        "accountId": "FSA007",
+        "postedTimestamp": "2023-02-15T00:00:00Z",
+        "description": "2023 dental work",
+        "amount": "450.00",
         "debitCreditMemo": "DEBIT",
         "carewise": {
-          "categoryId": "c-rx"
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T025",
+        "accountId": "FSA007",
+        "postedTimestamp": "2024-02-15T00:00:00Z",
+        "description": "2024 dental work",
+        "amount": "600.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T026",
+        "accountId": "FSA007",
+        "postedTimestamp": "2025-02-15T00:00:00Z",
+        "description": "2025 dental work",
+        "amount": "700.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T031",
+        "accountId": "FSA009",
+        "postedTimestamp": "2026-07-15T00:00:00Z",
+        "description": "therapy sessions",
+        "amount": "240.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-mental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T032",
+        "accountId": "FSA007",
+        "postedTimestamp": "2027-01-04T00:00:00Z",
+        "description": "dental cleaning",
+        "amount": "180.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
         }
       }
     },
@@ -790,19 +270,6 @@
         "debitCreditMemo": "DEBIT",
         "carewise": {
           "categoryId": "c-rx"
-        }
-      }
-    },
-    {
-      "depositTransaction": {
-        "transactionId": "T030",
-        "accountId": "FSA008",
-        "postedTimestamp": "2027-01-08T00:00:00Z",
-        "description": "2027 spending",
-        "amount": "90.00",
-        "debitCreditMemo": "DEBIT",
-        "carewise": {
-          "categoryId": "c-firstaid"
         }
       }
     },
@@ -834,14 +301,534 @@
     },
     {
       "depositTransaction": {
-        "transactionId": "T038",
-        "accountId": "FSA008",
-        "postedTimestamp": "2027-01-09T00:00:00Z",
-        "description": "contact lenses",
-        "amount": "210.00",
+        "transactionId": "T039",
+        "accountId": "FSA009",
+        "postedTimestamp": "2026-03-12T00:00:00Z",
+        "description": "dental crown",
+        "amount": "260.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T040",
+        "accountId": "FSA009",
+        "postedTimestamp": "2026-05-20T00:00:00Z",
+        "description": "prescription",
+        "amount": "120.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T041",
+        "accountId": "FSA009",
+        "postedTimestamp": "2026-10-02T00:00:00Z",
+        "description": "heating pad",
+        "amount": "80.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-devices"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T042",
+        "accountId": "FSA007",
+        "postedTimestamp": "2023-04-15T00:00:00Z",
+        "description": "2023 eye care",
+        "amount": "300.00",
         "debitCreditMemo": "DEBIT",
         "carewise": {
           "categoryId": "c-vision"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T043",
+        "accountId": "FSA007",
+        "postedTimestamp": "2023-06-15T00:00:00Z",
+        "description": "2023 prescriptions",
+        "amount": "250.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T044",
+        "accountId": "FSA007",
+        "postedTimestamp": "2023-08-15T00:00:00Z",
+        "description": "2023 therapy",
+        "amount": "200.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-mental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T045",
+        "accountId": "FSA007",
+        "postedTimestamp": "2024-04-15T00:00:00Z",
+        "description": "2024 eye care",
+        "amount": "380.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-vision"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T046",
+        "accountId": "FSA007",
+        "postedTimestamp": "2024-06-15T00:00:00Z",
+        "description": "2024 prescriptions",
+        "amount": "320.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T047",
+        "accountId": "FSA007",
+        "postedTimestamp": "2024-08-15T00:00:00Z",
+        "description": "2024 medical device",
+        "amount": "200.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-devices"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T048",
+        "accountId": "FSA007",
+        "postedTimestamp": "2024-10-15T00:00:00Z",
+        "description": "2024 first aid supplies",
+        "amount": "150.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-firstaid"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T049",
+        "accountId": "FSA007",
+        "postedTimestamp": "2025-04-15T00:00:00Z",
+        "description": "2025 eye care",
+        "amount": "420.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-vision"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T050",
+        "accountId": "FSA007",
+        "postedTimestamp": "2025-06-15T00:00:00Z",
+        "description": "2025 prescriptions",
+        "amount": "380.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T051",
+        "accountId": "FSA007",
+        "postedTimestamp": "2025-08-15T00:00:00Z",
+        "description": "2025 therapy",
+        "amount": "250.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-mental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T052",
+        "accountId": "FSA007",
+        "postedTimestamp": "2025-10-15T00:00:00Z",
+        "description": "2025 other",
+        "amount": "150.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-other"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T053",
+        "accountId": "FSA007",
+        "postedTimestamp": "2026-04-15T00:00:00Z",
+        "description": "2026 eye care",
+        "amount": "300.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-vision"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T054",
+        "accountId": "FSA007",
+        "postedTimestamp": "2026-06-15T00:00:00Z",
+        "description": "2026 prescriptions",
+        "amount": "250.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T055",
+        "accountId": "FSA007",
+        "postedTimestamp": "2026-08-15T00:00:00Z",
+        "description": "2026 therapy",
+        "amount": "200.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-mental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T056",
+        "accountId": "FSA007",
+        "postedTimestamp": "2026-10-15T00:00:00Z",
+        "description": "2026 first aid supplies",
+        "amount": "150.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-firstaid"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T066",
+        "accountId": "FSA001",
+        "postedTimestamp": "2023-03-20T00:00:00Z",
+        "description": "2023 eye care",
+        "amount": "400.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-vision"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T067",
+        "accountId": "FSA001",
+        "postedTimestamp": "2023-08-10T00:00:00Z",
+        "description": "2023 prescriptions",
+        "amount": "450.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T068",
+        "accountId": "FSA001",
+        "postedTimestamp": "2023-10-05T00:00:00Z",
+        "description": "2023 therapy",
+        "amount": "250.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-mental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T069",
+        "accountId": "FSA001",
+        "postedTimestamp": "2024-03-20T00:00:00Z",
+        "description": "2024 eye care",
+        "amount": "350.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-vision"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T070",
+        "accountId": "FSA001",
+        "postedTimestamp": "2024-08-10T00:00:00Z",
+        "description": "2024 prescriptions",
+        "amount": "425.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T071",
+        "accountId": "FSA001",
+        "postedTimestamp": "2024-09-12T00:00:00Z",
+        "description": "2024 medical device",
+        "amount": "250.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-devices"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T072",
+        "accountId": "FSA001",
+        "postedTimestamp": "2024-11-02T00:00:00Z",
+        "description": "2024 first aid supplies",
+        "amount": "150.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-firstaid"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T073",
+        "accountId": "FSA001",
+        "postedTimestamp": "2025-03-20T00:00:00Z",
+        "description": "2025 eye care",
+        "amount": "380.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-vision"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T074",
+        "accountId": "FSA001",
+        "postedTimestamp": "2025-08-10T00:00:00Z",
+        "description": "2025 prescriptions",
+        "amount": "400.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T075",
+        "accountId": "FSA001",
+        "postedTimestamp": "2025-10-05T00:00:00Z",
+        "description": "2025 therapy",
+        "amount": "245.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-mental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T076",
+        "accountId": "FSA005",
+        "postedTimestamp": "2023-02-14T00:00:00Z",
+        "description": "2023 dental work",
+        "amount": "500.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T077",
+        "accountId": "FSA005",
+        "postedTimestamp": "2023-06-01T00:00:00Z",
+        "description": "2023 prescriptions",
+        "amount": "300.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T078",
+        "accountId": "FSA005",
+        "postedTimestamp": "2023-09-18T00:00:00Z",
+        "description": "2023 eye care",
+        "amount": "250.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-vision"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T079",
+        "accountId": "FSA005",
+        "postedTimestamp": "2024-02-14T00:00:00Z",
+        "description": "2024 dental work",
+        "amount": "600.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T080",
+        "accountId": "FSA005",
+        "postedTimestamp": "2024-06-01T00:00:00Z",
+        "description": "2024 prescriptions",
+        "amount": "350.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T081",
+        "accountId": "FSA005",
+        "postedTimestamp": "2024-09-18T00:00:00Z",
+        "description": "2024 therapy",
+        "amount": "300.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-mental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T082",
+        "accountId": "FSA005",
+        "postedTimestamp": "2024-11-20T00:00:00Z",
+        "description": "2024 first aid supplies",
+        "amount": "80.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-firstaid"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T083",
+        "accountId": "FSA005",
+        "postedTimestamp": "2025-02-14T00:00:00Z",
+        "description": "2025 dental work",
+        "amount": "550.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-dental"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T084",
+        "accountId": "FSA005",
+        "postedTimestamp": "2025-04-22T00:00:00Z",
+        "description": "2025 eye care",
+        "amount": "400.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-vision"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T085",
+        "accountId": "FSA005",
+        "postedTimestamp": "2025-07-09T00:00:00Z",
+        "description": "2025 prescriptions",
+        "amount": "380.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T086",
+        "accountId": "FSA005",
+        "postedTimestamp": "2025-10-30T00:00:00Z",
+        "description": "2025 medical device",
+        "amount": "120.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-devices"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T087",
+        "accountId": "FSA005",
+        "postedTimestamp": "2026-05-10T00:00:00Z",
+        "description": "eye exam",
+        "amount": "90.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-vision"
+        }
+      }
+    },
+    {
+      "depositTransaction": {
+        "transactionId": "T088",
+        "accountId": "FSA005",
+        "postedTimestamp": "2026-07-22T00:00:00Z",
+        "description": "prescription",
+        "amount": "60.00",
+        "debitCreditMemo": "DEBIT",
+        "carewise": {
+          "categoryId": "c-rx"
         }
       }
     }

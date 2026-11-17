@@ -32,6 +32,15 @@ export function budgetSetupHref({ userId, accountId, year, budgetId }, currentSe
     { user_id: userId, account_id: accountId, year, budget_id: budgetId }, currentSearch);
 }
 
+/**
+ * Dashboard -> Products: "Eligible Products" on a budget with money left opens the Products
+ * page for that budget (the page reads ?account_id=&budget_id=).
+ */
+export function productsHref({ userId, accountId, budgetId }, currentSearch = '') {
+  return buildHref(ROUTES.products,
+    { user_id: userId, account_id: accountId, budget_id: budgetId }, currentSearch);
+}
+
 /** Budget setup -> Dashboard: back to the same account. */
 export function dashboardHref({ accountId }, currentSearch = '') {
   return buildHref(ROUTES.dashboard, { account_id: accountId }, currentSearch);

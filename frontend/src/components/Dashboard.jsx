@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchAccounts, fetchDashboard } from '../api/dashboardApi';
-import { budgetSetupHref } from '../routes';
+import { budgetSetupHref, productsHref } from '../routes';
 import { friendlyMessage } from '../utils/errorLog';
 import AccountSelector from './AccountSelector';
 import BalanceBars from './BalanceBars';
@@ -103,7 +103,8 @@ export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API
 
         {data && !error && (
           <>
-            <BalanceBars balance={data.balance} graceBalance={data.grace_balance} />
+            <BalanceBars balance={data.balance} graceBalance={data.grace_balance}
+              showingSpent={balanceType === 'spent'} onShowSpent={() => setBalanceType('spent')} />
             {data.balance && (
               <div className="panels">
                 <CategoryDonut budgets={data.budgets} balance={data.balance}
@@ -111,7 +112,10 @@ export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API
                 <BudgetList budgets={data.budgets} planYear={data.plan_year}
                   setupHref={budgetSetupHref({ userId, accountId, year: data.plan_year }, search)}
                   editHref={(b) => budgetSetupHref(
-                    { userId, accountId, year: data.plan_year, budgetId: b.budget_id }, search)} />
+                    { userId, accountId, year: data.plan_year, budgetId: b.budget_id }, search)}
+                  productsHref={balanceType === 'remaining' && data.plan_year === currentYear
+                    ? (b) => productsHref({ userId, accountId, budgetId: b.budget_id }, search)
+                    : null} />
               </div>
             )}
             <YearSelector currentYear={currentYear}

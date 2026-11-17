@@ -19,7 +19,7 @@ describe('Dashboard page (Screen 1)', () => {
   it('loads the first account and shows notice, bars, donut, budgets and years', async () => {
     const api = makeApi();
     render(<Dashboard userId={USER_ID} asOf="2026-10-16" api={api} />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('$1,171 expires in 76 days');
+    expect(await screen.findByRole('alert')).toHaveTextContent('$1,171 will expire in 76 days on Dec 31, 2026.');
     expect(api.fetchAccounts).toHaveBeenCalledWith(USER_ID);
     expect(api.fetchDashboard).toHaveBeenLastCalledWith({
       userId: USER_ID, accountId: 'FSA001', year: null, balanceType: 'spent', asOf: '2026-10-16',
@@ -76,6 +76,40 @@ describe('Dashboard page (Screen 1)', () => {
       expect.objectContaining({ balanceType: 'remaining' })));
   });
 
+  it('clicking the Spent bar at the top switches the donut back to Spent', async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} api={api} />);
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('tab', { name: 'Remaining' }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Remaining' })).toHaveAttribute('aria-selected', 'true'));
+    await userEvent.click(screen.getByRole('button', { name: /show spent by category/i }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Spent' })).toHaveAttribute('aria-selected', 'true'));
+    expect(api.fetchDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ balanceType: 'spent' }));
+    expect(screen.getByRole('button', { name: /show spent by category/i })).toHaveAttribute('aria-pressed', 'true');
+  });
+
+  it('"Eligible Products" shows on the Remaining view of the current year only', async () => {
+    const pastWithBudgets = { ...FSA001_2025, budgets: FSA001_2026.budgets.map((b) => ({ ...b, budget_id: `${b.budget_id}-2025` })) };
+    const api = makeApi({
+      fetchDashboard: vi.fn(({ year }) => Promise.resolve(year === 2025 ? pastWithBudgets : FSA001_2026)),
+    });
+    render(<Dashboard userId={USER_ID} search="?as_of=2026-10-16" api={api} />);
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('link', { name: /Eligible Products/ })).not.toBeInTheDocument();  // Spent view
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Remaining' }));
+    const dental = await screen.findByRole('link', { name: 'Eligible Products for Dental' });
+    expect(dental).toHaveAttribute('href',
+      `/products?as_of=2026-10-16&user_id=${USER_ID}&account_id=FSA001&budget_id=b-fsa001-dental`);
+    const withLeft = FSA001_2026.budgets.filter((b) => b.remaining > 0).length;
+    expect(screen.getAllByRole('link', { name: /Eligible Products/ })).toHaveLength(withLeft);
+
+    await userEvent.click(screen.getByRole('button', { name: '2025' }));                     // past year
+    await waitFor(() => expect(screen.getByTestId('balance-spent')).toHaveTextContent('$1,840'));
+    expect(screen.getByRole('tab', { name: 'Remaining' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('link', { name: /Eligible Products/ })).not.toBeInTheDocument();
+  });
+
   it('clicking a past year loads that year and keeps the year row', async () => {
     const api = makeApi();
     render(<Dashboard userId={USER_ID} api={api} />);
@@ -93,7 +127,7 @@ describe('Dashboard page (Screen 1)', () => {
     render(<Dashboard userId={USER_ID} api={api} />);
     await screen.findByRole('alert');
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Account' }), 'FSA002');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Deadline Mar 31, 2027.'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('on Mar 31, 2027.'));
     expect(api.fetchDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ accountId: 'FSA002', year: null }));
   });
 
@@ -146,7 +180,7 @@ describe('Dashboard page (Screen 1)', () => {
     render(<Dashboard userId={USER_ID} api={api} />);
     await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
     const [deadline, overLimit] = screen.getAllByRole('alert');
-    expect(deadline).toHaveTextContent('$1,171 expires in 76 days');
+    expect(deadline).toHaveTextContent('$1,171 will expire in 76 days on Dec 31, 2026.');
     expect(overLimit).toHaveTextContent(over);
     expect(deadline.compareDocumentPosition(overLimit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(overLimit.compareDocumentPosition(screen.getByTestId('balance-spent'))
