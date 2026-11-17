@@ -57,4 +57,20 @@ describe('BudgetList (FR-05, DASH-ADR-002: read-only flags)', () => {
     expect(screen.getByRole('link', { name: '+ Set up a budget' }))
       .toHaveAttribute('href', '/budget-setup?account_id=FSA007&year=2027');
   });
+
+  it('"Eligible Products" shows only with a products link and only for budgets with money left', () => {
+    const budgets = [
+      { ...FSA005_EXCEEDED.budgets[0] },                                     // $0 left
+      { ...FSA001_2026.budgets[0] },                                         // Dental, $100 left
+    ];
+    const { rerender } = render(<BudgetList budgets={budgets} planYear={2026} />);
+    expect(screen.queryByRole('link', { name: /Eligible Products/ })).not.toBeInTheDocument();
+    rerender(<BudgetList budgets={budgets} planYear={2026} productsHref={(b) => `/products?budget_id=${b.budget_id}`} />);
+    const links = screen.getAllByRole('link', { name: /Eligible Products/ });
+    expect(links).toHaveLength(1);
+    expect(links[0]).toHaveAccessibleName('Eligible Products for Dental');
+    expect(links[0]).toHaveAttribute('href', '/products?budget_id=b-fsa001-dental');
+    expect(within(screen.getByTestId('budget-b-fsa005-dental')).queryByRole('link', { name: /Eligible/ }))
+      .not.toBeInTheDocument();
+  });
 });

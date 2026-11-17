@@ -88,6 +88,28 @@ describe('Dashboard page (Screen 1)', () => {
     expect(screen.getByRole('button', { name: /show spent by category/i })).toHaveAttribute('aria-pressed', 'true');
   });
 
+  it('"Eligible Products" shows on the Remaining view of the current year only', async () => {
+    const pastWithBudgets = { ...FSA001_2025, budgets: FSA001_2026.budgets.map((b) => ({ ...b, budget_id: `${b.budget_id}-2025` })) };
+    const api = makeApi({
+      fetchDashboard: vi.fn(({ year }) => Promise.resolve(year === 2025 ? pastWithBudgets : FSA001_2026)),
+    });
+    render(<Dashboard userId={USER_ID} search="?as_of=2026-10-16" api={api} />);
+    await screen.findByRole('alert');
+    expect(screen.queryByRole('link', { name: /Eligible Products/ })).not.toBeInTheDocument();  // Spent view
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Remaining' }));
+    const dental = await screen.findByRole('link', { name: 'Eligible Products for Dental' });
+    expect(dental).toHaveAttribute('href',
+      `/products?as_of=2026-10-16&user_id=${USER_ID}&account_id=FSA001&budget_id=b-fsa001-dental`);
+    const withLeft = FSA001_2026.budgets.filter((b) => b.remaining > 0).length;
+    expect(screen.getAllByRole('link', { name: /Eligible Products/ })).toHaveLength(withLeft);
+
+    await userEvent.click(screen.getByRole('button', { name: '2025' }));                     // past year
+    await waitFor(() => expect(screen.getByTestId('balance-spent')).toHaveTextContent('$1,840'));
+    expect(screen.getByRole('tab', { name: 'Remaining' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('link', { name: /Eligible Products/ })).not.toBeInTheDocument();
+  });
+
   it('clicking a past year loads that year and keeps the year row', async () => {
     const api = makeApi();
     render(<Dashboard userId={USER_ID} api={api} />);

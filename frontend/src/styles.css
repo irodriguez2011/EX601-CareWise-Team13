@@ -72,6 +72,8 @@ body { margin: 0; background: var(--bg); }
 .budgets__nums { color: var(--muted); }
 .budgets__edit { margin-left: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
 .budgets__edit:hover, .budgets__edit:focus { text-decoration: underline; }
+.budgets__products { margin-left: 10px; padding: 1px 8px; border: 1px solid var(--accent); border-radius: 999px; color: var(--accent); font-size: 0.75rem; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.budgets__products:hover, .budgets__products:focus-visible { background: var(--accent); color: var(--bg); }
 .track--budget { height: 8px; }
 .tick { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--muted); }
 .budgets__alert { margin: 4px 0 0; font-size: 0.8rem; font-weight: 600; color: var(--alert-text); }
