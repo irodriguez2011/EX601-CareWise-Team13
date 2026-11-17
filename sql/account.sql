@@ -3,7 +3,7 @@
 --
 -- Four personas, one FSA account each (user ids are "u" + 8 digits):
 --   u00122344  Maria Santos  FSA001 regular 2026 account; history 2023-2025
---                            (on 2026-10-16: $1,171 expires in 76 days, 7 budgets)
+--                            (on 2026-10-16: $1,171 expires in 76 days, 3 budgets: Dental, Vision, Rx)
 --   u00563201  Alex Rivera   FSA007 2027 current while the 2026 year is still in its grace
 --                            period (on 2027-01-10: $600 of 2026 left); history 2023-2025
 --   u00456781  Linda Chen    FSA005 overspent 2026 ($1,000 of $800): $0 remaining, the
@@ -66,10 +66,6 @@ INSERT INTO category_budgets
  ('b-fsa001-2025-rx', 'FSA001-2025', 'c-rx', 450, 75, '2025-01-01', '2025-12-31'),
  ('b-fsa001-2025-mental', 'FSA001-2025', 'c-mental', 300, 75, '2025-01-01', '2025-12-31'),
  ('b-fsa001-dental', 'FSA001-2026', 'c-dental', 400, 75, '2026-01-01', '2026-12-31'),
- ('b-fsa001-devices', 'FSA001-2026', 'c-devices', 200, 75, '2026-01-01', '2026-12-31'),
- ('b-fsa001-firstaid', 'FSA001-2026', 'c-firstaid', 100, 75, '2026-01-01', '2026-12-31'),
- ('b-fsa001-mental', 'FSA001-2026', 'c-mental', 300, 75, '2026-01-01', '2026-12-31'),
- ('b-fsa001-other', 'FSA001-2026', 'c-other', 100, 75, '2026-01-01', '2026-12-31'),
  ('b-fsa001-rx', 'FSA001-2026', 'c-rx', 300, 75, '2026-01-01', '2026-12-31'),
  ('b-fsa001-vision', 'FSA001-2026', 'c-vision', 250, 75, '2026-01-01', '2026-12-31'),
  ('b-fsa005-2023-dental', 'FSA005-2023', 'c-dental', 500, 75, '2023-01-01', '2023-12-31'),

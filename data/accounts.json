@@ -167,42 +167,6 @@
                   "endDate": "2026-12-31"
                 },
                 {
-                  "budgetId": "b-fsa001-devices",
-                  "categoryId": "c-devices",
-                  "categoryName": "Medical devices",
-                  "budgetAmount": "200.00",
-                  "alertThreshold": "75.00",
-                  "startDate": "2026-01-01",
-                  "endDate": "2026-12-31"
-                },
-                {
-                  "budgetId": "b-fsa001-firstaid",
-                  "categoryId": "c-firstaid",
-                  "categoryName": "First aid",
-                  "budgetAmount": "100.00",
-                  "alertThreshold": "75.00",
-                  "startDate": "2026-01-01",
-                  "endDate": "2026-12-31"
-                },
-                {
-                  "budgetId": "b-fsa001-mental",
-                  "categoryId": "c-mental",
-                  "categoryName": "Mental health",
-                  "budgetAmount": "300.00",
-                  "alertThreshold": "75.00",
-                  "startDate": "2026-01-01",
-                  "endDate": "2026-12-31"
-                },
-                {
-                  "budgetId": "b-fsa001-other",
-                  "categoryId": "c-other",
-                  "categoryName": "Other",
-                  "budgetAmount": "100.00",
-                  "alertThreshold": "75.00",
-                  "startDate": "2026-01-01",
-                  "endDate": "2026-12-31"
-                },
-                {
                   "budgetId": "b-fsa001-rx",
                   "categoryId": "c-rx",
                   "categoryName": "Prescriptions",

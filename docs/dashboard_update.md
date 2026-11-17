@@ -50,7 +50,7 @@ One FSA account per user; every year has budgets in 3-7 categories (the Budget s
 
 | User | Id | Account | Active year(s) | History | Scenario | Open |
 |---|---|---|---|---|---|---|
-| Maria Santos | `u00122344` | `FSA001` `****4821` | 2026 | 2023-2025 | 1. Regular 2026 account: "$1,171 expires in 76 days", 7 budgets | `/?user_id=u00122344&as_of=2026-10-16` |
+| Maria Santos | `u00122344` | `FSA001` `****4821` | 2026 | 2023-2025 | 1. Regular 2026 account: "$1,171 expires in 76 days", 3 budgets (Dental, Vision, Rx; add more on the Budget page) | `/?user_id=u00122344&as_of=2026-10-16` |
 | Alex Rivera | `u00563201` | `FSA007` `****6127` | 2027, and 2026 in its grace period | 2023-2025 | 2. January 2027 using 2026 grace-period money ($600 left until Mar 31, 2027) | `/?user_id=u00563201&as_of=2027-01-10` |
 | Linda Chen | `u00456781` | `FSA005` `****3318` | 2026 | 2023-2025 | 3. Overspent 2026 ($1,000 of $800): $0 remaining, "You have spent over $200 of the 2026 allowable FSA total", Dental budget exceeded at $0 left | `/?user_id=u00456781&as_of=2026-10-16` |
 | John Doe | `u00847265` | `FSA009` `****8853` | 2026 | none (joined in 2026) | 4. New 2026 account with no history | `/?user_id=u00847265&as_of=2026-10-16` |
