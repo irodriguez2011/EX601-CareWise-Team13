@@ -16,7 +16,7 @@ describe('App routing', () => {
     expect(Object.fromEntries(setupCall.searchParams)).toEqual({
       user_id: 'u00122344', account_id: 'FSA001', year: '2026', as_of: '2026-10-16' });
     expect(screen.getByRole('link', { name: '← Back to dashboard' }))
-      .toHaveAttribute('href', '/?user_id=u00122344&as_of=2026-10-16');
+      .toHaveAttribute('href', '/?user_id=u00122344&as_of=2026-10-16&account_id=FSA001');
   });
 
   it('/budget-setup for a person with no FSA account says so', async () => {

@@ -1,8 +1,9 @@
 import { colorFor, formatMoney, percentOf } from '../utils/format';
 
 // FR-05 / DASH-ADR-002: read-only category budgets with their alert flags from the API.
-// Nothing is created, stored or acknowledged here; budget setup is another slice.
-export default function BudgetList({ budgets, planYear, setupHref }) {
+// Nothing is created, stored or acknowledged here: "Edit" and "+ Set up a budget" open the
+// Budget setup page (budget slice), which owns every change (FR-06, FR-07).
+export default function BudgetList({ budgets, planYear, setupHref, editHref }) {
   const rows = [...(budgets ?? [])].sort((a, b) => b.spent - a.spent);
   return (
     <section className="panel" aria-label="Category budgets">
@@ -21,6 +22,10 @@ export default function BudgetList({ budgets, planYear, setupHref }) {
                 </span>
                 <span className="budgets__nums">
                   {formatMoney(b.spent)} of {formatMoney(b.amount)} · {formatMoney(b.remaining)} left
+                  {editHref && (
+                    <a className="budgets__edit" href={editHref(b)}
+                      aria-label={`Edit ${b.category} budget`}>Edit</a>
+                  )}
                 </span>
               </div>
               <div className="track track--budget">

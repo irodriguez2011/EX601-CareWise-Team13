@@ -37,6 +37,28 @@ describe('Dashboard page (Screen 1)', () => {
       'href', '/budget-setup?as_of=2026-10-16&user_id=u00122344&account_id=FSA001&year=2026');
   });
 
+  it("each budget's Edit link opens that budget on the budget page", async () => {
+    render(<Dashboard userId={USER_ID} search="?as_of=2026-10-16" api={makeApi()} />);
+    await screen.findByRole('alert');
+    const [first] = FSA001_2026.budgets;
+    expect(screen.getByRole('link', { name: `Edit ${first.category} budget` })).toHaveAttribute('href',
+      `/budget-setup?as_of=2026-10-16&user_id=u00122344&account_id=FSA001&year=2026&budget_id=${first.budget_id}`);
+  });
+
+  it('opens the account named in ?account_id= (back from budget setup)', async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} search="?account_id=FSA002" api={api} />);
+    await waitFor(() => expect(api.fetchDashboard).toHaveBeenCalled());
+    expect(api.fetchDashboard.mock.calls[0][0].accountId).toBe('FSA002');
+  });
+
+  it("ignores an ?account_id= that is not one of the user's accounts", async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} search="?account_id=FSA999" api={api} />);
+    await waitFor(() => expect(api.fetchDashboard).toHaveBeenCalled());
+    expect(api.fetchDashboard.mock.calls.every(([a]) => a.accountId === 'FSA001')).toBe(true);
+  });
+
   it('places the deadline notice above the balance and panels', async () => {
     render(<Dashboard userId={USER_ID} api={makeApi()} />);
     const notice = await screen.findByRole('alert');

@@ -1,7 +1,7 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { createBudget, fetchBudgetSetup, updateBudget } from '../api/budgetApi';
 import { fetchAccounts } from '../api/dashboardApi';
-import { ROUTES, buildHref } from '../routes';
+import { dashboardHref } from '../routes';
 import { friendlyMessage } from '../utils/errorLog';
 import { colorFor, formatMoney, percentOf } from '../utils/format';
 import AccountSelector from './AccountSelector';
@@ -11,7 +11,8 @@ const DEFAULT_API = { fetchAccounts, fetchBudgetSetup, createBudget, updateBudge
 
 // Budget setup (Screen 2, budget slice): create a category budget for a plan year, or
 // change one's amount and alert threshold. Opened from the dashboard with
-// ?user_id=&account_id=&year=, or from the sidebar (then the first account is used).
+// ?user_id=&account_id=&year= (plus &budget_id= from a budget's "Edit" link, which opens
+// that budget for editing), or from the sidebar (then the first account is used).
 // Every rule and every number (spent, remaining, threshold amount) comes from the backend.
 export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAULT_API }) {
   const params = new URLSearchParams(search);
@@ -25,6 +26,7 @@ export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAU
   const [reload, setReload] = useState(0);
   const [editing, setEditing] = useState(null);   // the budget being changed, or null
   const [savedMessage, setSavedMessage] = useState(null);
+  const pendingEditId = useRef(params.get('budget_id'));  // applied once, on first load
 
   useEffect(() => {
     let cancelled = false;
@@ -45,13 +47,22 @@ export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAU
     setLoading(true);
     setError(null);
     api.fetchBudgetSetup({ userId, accountId, year, asOf })
-      .then((d) => { if (!cancelled) setSetup(d); })
+      .then((d) => {
+        if (cancelled) return;
+        setSetup(d);
+        if (pendingEditId.current) {
+          const wanted = d.budgets.find((b) => b.budget_id === pendingEditId.current);
+          if (wanted) setEditing(wanted);
+          pendingEditId.current = null;
+        }
+      })
       .catch((e) => { if (!cancelled) setError(e); })
       .finally(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
   }, [api, userId, accountId, year, asOf, attempt, reload]);
 
   const selectAccount = useCallback((id) => {
+    pendingEditId.current = null;
     setAccountId(id);
     setYear(null);
     setSetup(null);
@@ -79,7 +90,7 @@ export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAU
   }, [api, userId, accountId, setup, editing, asOf]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
-  const backHref = buildHref(ROUTES.dashboard, {}, search);
+  const backHref = dashboardHref({ accountId }, search);
 
   return (
     <div className="app">
