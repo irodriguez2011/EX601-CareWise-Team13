@@ -70,6 +70,7 @@ describe('BudgetList (FR-05, DASH-ADR-002: read-only flags)', () => {
     expect(links).toHaveLength(1);
     expect(links[0]).toHaveAccessibleName('Eligible Products for Dental');
     expect(links[0]).toHaveAttribute('href', '/products?budget_id=b-fsa001-dental');
+    expect(within(links[0]).getByText('Shop eligible products')).toHaveClass('budgets__tooltip');   // hover text
     expect(within(screen.getByTestId('budget-b-fsa005-dental')).queryByRole('link', { name: /Eligible/ }))
       .not.toBeInTheDocument();
   });

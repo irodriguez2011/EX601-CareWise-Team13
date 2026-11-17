@@ -72,8 +72,11 @@ body { margin: 0; background: var(--bg); }
 .budgets__nums { color: var(--muted); }
 .budgets__edit { margin-left: 10px; color: var(--accent); font-weight: 600; text-decoration: none; }
 .budgets__edit:hover, .budgets__edit:focus { text-decoration: underline; }
-.budgets__products { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-left: 10px; vertical-align: middle; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); text-decoration: none; }
+.budgets__products { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; margin-left: 10px; vertical-align: middle; border: 1px solid var(--accent); border-radius: 50%; color: var(--accent); text-decoration: none; }
 .budgets__products:hover, .budgets__products:focus-visible { background: var(--accent); color: var(--bg); }
+.budgets__tooltip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); padding: 4px 8px; border-radius: 6px; background: var(--text); color: var(--bg); font-size: 0.75rem; font-weight: 600; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.1s; z-index: 2; }
+.budgets__tooltip::after { content: ''; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--text); }
+.budgets__products:hover .budgets__tooltip, .budgets__products:focus-visible .budgets__tooltip { opacity: 1; visibility: visible; }
 .track--budget { height: 8px; }
 .tick { position: absolute; top: -3px; width: 2px; height: 14px; background: var(--muted); }
 .budgets__alert { margin: 4px 0 0; font-size: 0.8rem; font-weight: 600; color: var(--alert-text); }

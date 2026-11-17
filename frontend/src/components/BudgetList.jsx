@@ -37,8 +37,9 @@ export default function BudgetList({ budgets, planYear, setupHref, editHref, pro
                   {formatMoney(b.spent)} of {formatMoney(b.amount)} · {formatMoney(b.remaining)} left
                   {productsHref && b.remaining > 0 && (
                     <a className="budgets__products" href={productsHref(b)}
-                      aria-label={`Eligible Products for ${b.category}`} title="Eligible Products">
+                      aria-label={`Eligible Products for ${b.category}`}>
                       <ShoppingBagIcon />
+                      <span className="budgets__tooltip" role="tooltip" aria-hidden="true">Shop eligible products</span>
                     </a>
                   )}
                   {editHref && (
