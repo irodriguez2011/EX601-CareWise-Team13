@@ -8,8 +8,10 @@ CAREWISE_LOG_DIR           folder for api.log, the error log (default: ./logs, D
 import logging
 import os
 from datetime import date
+from decimal import Decimal
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
+from typing import Annotated
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exception_handlers import (
@@ -18,13 +20,19 @@ from fastapi.exception_handlers import (
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from pydantic import BaseModel, Field
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from carewise.budget.controller import BudgetController
+from carewise.budget.repositories import InMemoryAlertRepository
+from carewise.budget.services import BudgetService
 from carewise.data.database import PsycopgConnection
-from carewise.data.json_repositories import JsonFSARepository, JsonTransactionRepository
+from carewise.data.json_repositories import (
+    JsonBudgetRepository, JsonFSARepository, JsonTransactionRepository,
+)
 from carewise.data.postgres_repositories import PostgresFSARepository, PostgresTransactionRepository
 from carewise.domain.models import AccountNotFoundError, BalanceType, PlanYearNotFoundError
-from carewise.domain.repositories import FSARepository, TransactionRepository
+from carewise.domain.repositories import BudgetRepository, FSARepository, TransactionRepository
 from carewise.domain.spending_service import SpendingService
 from carewise.products.api import build_products_router
 
@@ -69,12 +77,27 @@ def build_repositories() -> tuple[FSARepository, TransactionRepository]:
             JsonTransactionRepository(data_dir / "transactions.json"))
 
 
+def build_budget_repository(accounts: FSARepository) -> BudgetRepository | None:
+    """Budget setup writes. JSON mode saves into accounts.json; PostgreSQL writes are
+    not built yet, so in that mode the write endpoints answer 501."""
+    if isinstance(accounts, JsonFSARepository):
+        data_dir = Path(os.environ.get("CAREWISE_DATA_DIR", DEFAULT_DATA_DIR))
+        return JsonBudgetRepository(accounts, data_dir / "accounts.json")
+    return None
+
+
 accounts, transactions = build_repositories()
 spending = SpendingService(transactions)
+budgets = build_budget_repository(accounts)
+# Stored alert history is not built yet (DASH-ADR-002 keeps the dashboard read-only):
+# the page shows the threshold_reached / exceeded flags, and this in-memory store only
+# lets update_budget resolve alerts as BudgetService expects.
+alerts = InMemoryAlertRepository()
 
 app = FastAPI(title="CareWise API")
 app.add_middleware(  # lets a React dev server (Vite) call this API later
-    CORSMiddleware, allow_origins=["http://localhost:5173"], allow_methods=["GET", "POST"],
+    CORSMiddleware, allow_origins=["http://localhost:5173"],
+    allow_methods=["GET", "POST", "PUT"],                    # POST/PUT: budget setup
     allow_headers=["*"],
 )
 configure_logging()
@@ -128,3 +151,76 @@ def get_dashboard(user_id: str, account_id: str, year: int | None = None,
     return {"account": {"account_id": account.account_id,
                         "account_number": account.account_number},
             **view.to_dict()}
+
+
+# --- Budget setup page (budget slice) --------------------------------------
+
+Money = Annotated[Decimal, Field(max_digits=12, decimal_places=2, allow_inf_nan=False)]
+Percent = Annotated[Decimal, Field(max_digits=5, decimal_places=2, allow_inf_nan=False)]
+
+
+class NewBudget(BaseModel):
+    user_id: str
+    account_id: str
+    year: int | None = None
+    category_id: str
+    budget_amount: Money
+    alert_threshold: Percent                  # whole percent: 75 means 75%
+    start_date: date | None = None            # default: the plan year's dates
+    end_date: date | None = None
+
+
+class BudgetChange(BaseModel):
+    user_id: str
+    budget_amount: Money
+    alert_threshold: Percent
+
+
+def _budget_controller(as_of: date | None = None) -> BudgetController:
+    service = BudgetService(accounts, budgets, alerts,
+                            today=(lambda: as_of) if as_of else date.today)
+    return BudgetController(accounts, service, spending,
+                            today=(lambda: as_of) if as_of else date.today)
+
+
+def _run_budget_call(call):
+    """Budget rules -> HTTP: 422 rule broken, 403 not your account, 404 not found."""
+    try:
+        return call()
+    except ValueError as error:
+        raise HTTPException(status_code=422, detail=str(error))
+    except PermissionError as error:
+        raise HTTPException(status_code=403, detail=str(error))
+    except LookupError as error:
+        raise HTTPException(status_code=404, detail=f"not found: {error}")
+
+
+def _require_budget_writes() -> None:
+    if budgets is None:
+        raise HTTPException(status_code=501,
+                            detail="saving budgets is only available with CAREWISE_BACKEND=json")
+
+
+@app.get("/api/budget-setup")
+def get_budget_setup(user_id: str, account_id: str, year: int | None = None,
+                     as_of: date | None = None):
+    """Opens the Budget setup page from the dashboard link (FR-06, FR-08)."""
+    return _run_budget_call(
+        lambda: _budget_controller(as_of).show_setup_options(user_id, account_id, year))
+
+
+@app.post("/api/budgets", status_code=201)
+def create_budget(body: NewBudget, as_of: date | None = None):
+    """FR-06: create a category budget in the selected plan year."""
+    _require_budget_writes()
+    return _run_budget_call(lambda: _budget_controller(as_of).create_budget(
+        body.user_id, body.account_id, body.year, body.category_id,
+        body.budget_amount, body.alert_threshold, body.start_date, body.end_date))
+
+
+@app.put("/api/budgets/{budget_id}")
+def update_budget(budget_id: str, body: BudgetChange):
+    """FR-07: change a budget's amount and alert threshold."""
+    _require_budget_writes()
+    return _run_budget_call(lambda: _budget_controller().update_budget(
+        body.user_id, budget_id, body.budget_amount, body.alert_threshold))

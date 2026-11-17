@@ -10,7 +10,7 @@ export default function App({ location = window.location }) {
   const userId = params.get('user_id') ?? import.meta.env.VITE_USER_ID ?? 'u00122344';
   const asOf = params.get('as_of') ?? undefined;
   if (location.pathname === ROUTES.budgetSetup) {
-    return <BudgetSetupPage search={location.search} />;
+    return <BudgetSetupPage userId={userId} asOf={asOf} search={location.search} />;
   }
   if (location.pathname === ROUTES.products) {
     return <ProductsPage userId={userId} asOf={asOf} search={location.search} />;
