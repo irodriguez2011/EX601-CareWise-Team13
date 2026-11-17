@@ -28,7 +28,7 @@ Optional settings (copy `.env.example` to `.env`):
 | `VITE_USER_ID` | `u00122344` | dummy user until login exists |
 
 Demo dates: add `?as_of=YYYY-MM-DD` to the page URL to fix "today" on the backend.
-* `?as_of=2026-10-16`: FSA001 shows "$1,171 expires in 76 days. Deadline Dec 31, 2026."
+* `?as_of=2026-10-16`: FSA001 shows "$1,171 will expire in 76 days on Dec 31, 2026."
 * `?as_of=2027-01-10` with Alex Rivera (FSA007): grace-period notice for 2026, deadline Mar 31, 2027.
 
 Test person: there is no login yet, so add `?user_id=...` to pick whose account loads.
@@ -36,7 +36,7 @@ Each person has exactly one FSA account.
 
 | Person | Id | Account | Active year(s) | History | Scenario | Open |
 |---|---|---|---|---|---|---|
-| Maria Santos | `u00122344` | `FSA001` `****4821` | 2026 | 2023-2025 | 1. Regular 2026 account: "$1,171 expires in 76 days", 3 budgets (Dental, Vision, Rx; add more on the Budget page) | `/?user_id=u00122344&as_of=2026-10-16` |
+| Maria Santos | `u00122344` | `FSA001` `****4821` | 2026 | 2023-2025 | 1. Regular 2026 account: "$1,171 will expire in 76 days on Dec 31, 2026.", 3 budgets (Dental, Vision, Rx; add more on the Budget page) | `/?user_id=u00122344&as_of=2026-10-16` |
 | Alex Rivera | `u00563201` | `FSA007` `****6127` | 2027, and 2026 in its grace period | 2023-2025 | 2. January 2027 using 2026 grace-period money ($600 left until Mar 31, 2027) | `/?user_id=u00563201&as_of=2027-01-10` |
 | Linda Chen | `u00456781` | `FSA005` `****3318` | 2026 | 2023-2025 | 3. Overspent 2026 ($1,000 of $800): $0 remaining, "You have spent over $200 of the 2026 allowable FSA total", Dental budget exceeded at $0 left | `/?user_id=u00456781&as_of=2026-10-16` |
 | John Doe | `u00847265` | `FSA009` `****8853` | 2026 | none (joined in 2026) | 4. New 2026 account with no history | `/?user_id=u00847265&as_of=2026-10-16` |
@@ -88,7 +88,7 @@ account linking.
 
 ## Differences from the wireframe
 * The account label is "FSA · ****4821": the provider name ("Aetna") is not in the API or database.
-* The notice text is exactly the backend's: "Deadline Dec 31, 2026." (no colon).
+* The notice text is exactly the backend's: "$1,171 will expire in 76 days on Dec 31, 2026." (DASH-ADR-017).
 * Category colours are the wireframe hues stepped darker to meet contrast on the dark
   surface; "Other" is neutral grey because the wireframe's indigo is hard to tell apart
   from Medical devices' purple.

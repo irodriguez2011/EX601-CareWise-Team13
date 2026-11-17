@@ -50,7 +50,7 @@ One FSA account per user; every year has budgets in 3-7 categories (the Budget s
 
 | User | Id | Account | Active year(s) | History | Scenario | Open |
 |---|---|---|---|---|---|---|
-| Maria Santos | `u00122344` | `FSA001` `****4821` | 2026 | 2023-2025 | 1. Regular 2026 account: "$1,171 expires in 76 days", 3 budgets (Dental, Vision, Rx; add more on the Budget page) | `/?user_id=u00122344&as_of=2026-10-16` |
+| Maria Santos | `u00122344` | `FSA001` `****4821` | 2026 | 2023-2025 | 1. Regular 2026 account: "$1,171 will expire in 76 days on Dec 31, 2026.", 3 budgets (Dental, Vision, Rx; add more on the Budget page) | `/?user_id=u00122344&as_of=2026-10-16` |
 | Alex Rivera | `u00563201` | `FSA007` `****6127` | 2027, and 2026 in its grace period | 2023-2025 | 2. January 2027 using 2026 grace-period money ($600 left until Mar 31, 2027) | `/?user_id=u00563201&as_of=2027-01-10` |
 | Linda Chen | `u00456781` | `FSA005` `****3318` | 2026 | 2023-2025 | 3. Overspent 2026 ($1,000 of $800): $0 remaining, "You have spent over $200 of the 2026 allowable FSA total", Dental budget exceeded at $0 left | `/?user_id=u00456781&as_of=2026-10-16` |
 | John Doe | `u00847265` | `FSA009` `****8853` | 2026 | none (joined in 2026) | 4. New 2026 account with no history | `/?user_id=u00847265&as_of=2026-10-16` |
@@ -107,13 +107,14 @@ have it, but differently. **Decision** = a choice the PDF leaves open.
 | 13 | JSON cache | "Cached JSON file" (Section 6.2; ADR-001 in `lim_a1_v3.pdf`); no layout given | FDX (Financial Data Exchange) layout, field names unverified; no live FDX call | Changed | [013](adr/DASH-ADR-013-json-follows-fdx.md) |
 | 14 | Shared domain | Section 6.2: one set of entities and repository interfaces shared by all three slices | One `CategoryBudget`, `SpendingCategory`, `Transaction` and `FSAAccount` in `domain/models.py`; `BudgetRepository`/`AlertRepository` in `domain/repositories.py`; `plan_years.year_number` renamed `year`; `update_budget` back on `CategoryBudget` | Changed | [014](adr/DASH-ADR-014-one-shared-domain.md) |
 | 15 | Error logging | Not described | Frontend error log + Retry; backend writes 4xx/5xx to `logs/api.log` | Added | [015](adr/DASH-ADR-015-error-log.md) |
+| 17 | Deadline notice wording | Screen 1 wireframe: "$500 expires in 30 days. Deadline Dec 31, 2026."; FR-03 example: "$500 remaining will expire on Dec 30, 2026" | One sentence: "$1,171 will expire in 76 days on Dec 31, 2026." | Changed | [017](adr/DASH-ADR-017-deadline-notice-wording.md) |
 
 Smaller differences that were found but **not** decided in this review (the code
 already behaved this way):
 
 * `FSAAccount.get_history(limit=3)` also takes an `as_of` argument (PDF: only `limit`).
 * `DatabaseConnection` also has `fetch_all()`, and `opened()` wraps connect/close (PDF: only `connect()` / `close()`).
-* The deadline message follows the Screen 1 wireframe, "$500 expires in 30 days. Deadline Dec 31, 2026.", not FR-03's example, "$500 remaining will expire on Dec 30, 2026".
+* The deadline message first followed the Screen 1 wireframe, "$500 expires in 30 days. Deadline Dec 31, 2026.". It is now one sentence, "$500 will expire in 30 days on Dec 31, 2026." (DASH-ADR-017).
 * About 10 tests are marked `assumption`: they pin choices the PDF leaves open and should be confirmed with the team.
 
 ### FDX layout of `data/*.json`

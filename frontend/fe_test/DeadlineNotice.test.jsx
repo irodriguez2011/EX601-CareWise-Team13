@@ -3,16 +3,16 @@ import DeadlineNotice, { splitNotice } from '../src/components/DeadlineNotice';
 
 describe('DeadlineNotice (FR-03, FR-04)', () => {
   it('shows the backend message as an alert, amount and days in bold', () => {
-    render(<DeadlineNotice message="$1,171 expires in 76 days. Deadline Dec 31, 2026." />);
+    render(<DeadlineNotice message="$1,171 will expire in 76 days on Dec 31, 2026." />);
     const alert = screen.getByRole('alert');
-    expect(alert).toHaveTextContent('$1,171 expires in 76 days');
-    expect(alert).toHaveTextContent('Deadline Dec 31, 2026.');
-    expect(screen.getByText('$1,171 expires in 76 days').tagName).toBe('STRONG');
+    expect(alert).toHaveTextContent('$1,171 will expire in 76 days on Dec 31, 2026.');
+    expect(screen.getByText('$1,171 will expire in 76 days').tagName).toBe('STRONG');
+    expect(screen.getByText('on Dec 31, 2026.').tagName).toBe('SPAN');
   });
 
   it('shows the grace-period deadline the backend chose', () => {
-    render(<DeadlineNotice message="$1,500 expires in 75 days. Deadline Mar 31, 2027." />);
-    expect(screen.getByRole('alert')).toHaveTextContent('Deadline Mar 31, 2027.');
+    render(<DeadlineNotice message="$1,500 will expire in 75 days on Mar 31, 2027." />);
+    expect(screen.getByRole('alert')).toHaveTextContent('on Mar 31, 2027.');
   });
 
   it('renders nothing when there is no active notice (e.g. after the final deadline)', () => {
@@ -22,7 +22,7 @@ describe('DeadlineNotice (FR-03, FR-04)', () => {
   });
 
   it('handles "today" and messages without a second sentence', () => {
-    expect(splitNotice('$20 expires today. Deadline Dec 31, 2026.')).toEqual(['$20 expires today', 'Deadline Dec 31, 2026.']);
+    expect(splitNotice('$20 will expire today on Dec 31, 2026.')).toEqual(['$20 will expire today', 'on Dec 31, 2026.']);
     expect(splitNotice('Funds expire soon')).toEqual(['Funds expire soon', '']);
   });
 });

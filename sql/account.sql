@@ -3,7 +3,7 @@
 --
 -- Four personas, one FSA account each (user ids are "u" + 8 digits):
 --   u00122344  Maria Santos  FSA001 regular 2026 account; history 2023-2025
---                            (on 2026-10-16: $1,171 expires in 76 days, 3 budgets: Dental, Vision, Rx)
+--                            (on 2026-10-16: $1,171 will expire in 76 days, 3 budgets: Dental, Vision, Rx)
 --   u00563201  Alex Rivera   FSA007 2027 current while the 2026 year is still in its grace
 --                            period (on 2027-01-10: $600 of 2026 left); history 2023-2025
 --   u00456781  Linda Chen    FSA005 overspent 2026 ($1,000 of $800): $0 remaining, the

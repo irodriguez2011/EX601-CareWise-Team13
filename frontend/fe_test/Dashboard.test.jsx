@@ -19,7 +19,7 @@ describe('Dashboard page (Screen 1)', () => {
   it('loads the first account and shows notice, bars, donut, budgets and years', async () => {
     const api = makeApi();
     render(<Dashboard userId={USER_ID} asOf="2026-10-16" api={api} />);
-    expect(await screen.findByRole('alert')).toHaveTextContent('$1,171 expires in 76 days');
+    expect(await screen.findByRole('alert')).toHaveTextContent('$1,171 will expire in 76 days on Dec 31, 2026.');
     expect(api.fetchAccounts).toHaveBeenCalledWith(USER_ID);
     expect(api.fetchDashboard).toHaveBeenLastCalledWith({
       userId: USER_ID, accountId: 'FSA001', year: null, balanceType: 'spent', asOf: '2026-10-16',
@@ -127,7 +127,7 @@ describe('Dashboard page (Screen 1)', () => {
     render(<Dashboard userId={USER_ID} api={api} />);
     await screen.findByRole('alert');
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Account' }), 'FSA002');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Deadline Mar 31, 2027.'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('on Mar 31, 2027.'));
     expect(api.fetchDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ accountId: 'FSA002', year: null }));
   });
 
@@ -180,7 +180,7 @@ describe('Dashboard page (Screen 1)', () => {
     render(<Dashboard userId={USER_ID} api={api} />);
     await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
     const [deadline, overLimit] = screen.getAllByRole('alert');
-    expect(deadline).toHaveTextContent('$1,171 expires in 76 days');
+    expect(deadline).toHaveTextContent('$1,171 will expire in 76 days on Dec 31, 2026.');
     expect(overLimit).toHaveTextContent(over);
     expect(deadline.compareDocumentPosition(overLimit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(overLimit.compareDocumentPosition(screen.getByTestId('balance-spent'))
