@@ -11,8 +11,8 @@ from dataclasses import dataclass, field
 from datetime import date
 from decimal import Decimal
 from enum import Enum
-from itertools import count
 from typing import TYPE_CHECKING
+from uuid import uuid4
 
 if TYPE_CHECKING:  # products imports this module; import only for type hints
     from carewise.products.domain import EligibleProduct, PlannedPurchase
@@ -20,12 +20,14 @@ if TYPE_CHECKING:  # products imports this module; import only for type hints
 MAX_HISTORY_YEARS = 3          # FR-02
 NOTIFICATION_WINDOW_DAYS = 90  # FR-03
 
-_ids = count(1)
-
 
 def next_id(prefix: str) -> str:
-    """Ids for budgets and alerts created in the app (budget-1, alert-2, ...)."""
-    return f"{prefix}-{next(_ids)}"
+    """Ids for budgets and alerts created in the app (budget-3f9c2a1b7e4d, ...).
+
+    Random, not a counter: a counter starts again at 1 when the server restarts, and
+    the next new budget would then overwrite the saved budget-1 in accounts.json.
+    """
+    return f"{prefix}-{uuid4().hex[:12]}"
 
 
 class BalanceType(Enum):

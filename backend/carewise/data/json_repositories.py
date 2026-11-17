@@ -4,15 +4,18 @@
 The files use the FDX layout described in mapping.py (DASH-ADR-013).
 """
 import json
+import threading
 from datetime import date
 from pathlib import Path
 
-from carewise.domain.models import FSAAccount, Transaction, User
-from carewise.domain.repositories import FSARepository, TransactionRepository
+from carewise.domain.models import CategoryBudget, FSAAccount, Transaction, User
+from carewise.domain.repositories import BudgetRepository, FSARepository, TransactionRepository
 
+from .json_export import write_json_atomically
 from .mapping import (
-    account_from_fdx, accounts_from_documents, as_date, transaction_from_fdx,
-    transactions_from_documents, user_from_document, user_from_fdx_extension,
+    account_from_fdx, account_to_fdx, accounts_from_documents, as_date, as_money,
+    transaction_from_fdx, transactions_from_documents, user_from_document,
+    user_from_fdx_extension,
 )
 
 
@@ -72,3 +75,69 @@ class JsonTransactionRepository(TransactionRepository):
             and start_date <= as_date(t["transaction_date"]) <= end_date
             and (category_id is None or t["category_id"] == category_id)
         ])
+
+
+class JsonBudgetRepository(BudgetRepository):
+    """Budget setup writes (budget slice). Budgets live inside their plan year in
+    accounts.json, so this edits the same in-memory documents JsonFSARepository
+    reads: a budget saved here shows on the dashboard without a restart.
+
+    A new budget goes into the account's plan year that contains its whole period
+    (BUDGET-ADR-001). Each save rewrites the file atomically (temp file + rename),
+    so a crash keeps the previous file.
+    """
+
+    def __init__(self, accounts: JsonFSARepository, file_path: str | Path):
+        self._accounts = accounts
+        self._file_path = Path(file_path)
+        self._lock = threading.Lock()
+
+    def find_by_id(self, budget_id: str) -> CategoryBudget | None:
+        for account in accounts_from_documents(self._accounts._accounts):
+            for plan_year in account.plan_years:
+                for budget in plan_year.budgets:
+                    if budget.budget_id == budget_id:
+                        return budget
+        return None
+
+    def save(self, budget: CategoryBudget) -> CategoryBudget:
+        with self._lock:
+            account = next((a for a in self._accounts._accounts
+                            if a["account_id"] == budget.account_id), None)
+            if account is None:
+                raise LookupError(f"account {budget.account_id} not found")
+            row = _budget_row(budget)
+            for plan_year in account["plan_years"]:
+                rows = plan_year.setdefault("budgets", [])
+                for i, existing in enumerate(rows):
+                    if existing["budget_id"] == budget.budget_id:
+                        rows[i] = row
+                        self._write()
+                        return budget
+            plan_year = next((p for p in account["plan_years"]
+                              if as_date(p["start_date"]) <= budget.start_date
+                              and budget.end_date <= as_date(p["end_date"])), None)
+            if plan_year is None:
+                raise ValueError("budget period must lie inside one plan year")
+            plan_year.setdefault("budgets", []).append(row)
+            self._write()
+            return budget
+
+    def _write(self) -> None:
+        write_json_atomically(self._file_path, {
+            "accounts": [account_to_fdx(a) for a in self._accounts._accounts],
+            "carewise": self._accounts._file.data.get("carewise", {}),
+        })
+
+
+def _budget_row(budget: CategoryBudget) -> dict:
+    """Same keys and text money format as the rows the sync script writes."""
+    return {
+        "budget_id": budget.budget_id,
+        "category_id": budget.category.category_id,
+        "category_name": budget.category.category_name,
+        "budget_amount": str(as_money(budget.budget_amount)),
+        "alert_threshold": str(as_money(budget.alert_threshold)),
+        "start_date": budget.start_date.isoformat(),
+        "end_date": budget.end_date.isoformat(),
+    }
