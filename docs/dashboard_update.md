@@ -46,15 +46,14 @@ files are out of date.
 ## Dummy users (pick any in `/api/accounts`)
 User ids are `u` followed by 8 digits, never a name.
 
-| User | Id | Accounts |
-|---|---|---|
-| Maria Santos | `u00122344` | `FSA001` standard, 5 plan years, 7 budgets; `FSA002` active grace period (try `as_of=2027-01-15`) |
-| Jordan Lee | `u98765252` | `FSA003` fully spent; `FSA004` new, no spending |
-| Linda Chen | `u00456781` | `FSA005` overspent, budget exceeded; `FSA006` closed, only 2022 |
-| Sam Nguyen | `u00789120` | none |
-| Alex Rivera | `u00563201` | `FSA007` new 2027 plan year while 2026 is in its grace period ($600 left until Mar 31, 2027; try `as_of=2027-01-10`), history 2023-2025 |
-| Priya Shah | `u00634718` | `FSA008` 2027 active, 2026 ended with no grace period (no notice on `as_of=2027-01-10`), history 2024-2026 |
-| Daniel Okafor | `u00847265` | `FSA009` only 2026, in its grace period ($1,100 left on `as_of=2027-01-10`), no 2027 plan year, no history |
+One FSA account per user; every year has budgets in 3-7 categories (the Budget setup page shows the same ones).
+
+| User | Id | Account | Active year(s) | History | Scenario | Open |
+|---|---|---|---|---|---|---|
+| Maria Santos | `u00122344` | `FSA001` `****4821` | 2026 | 2023-2025 | 1. Regular 2026 account: "$1,171 expires in 76 days", 7 budgets | `/?user_id=u00122344&as_of=2026-10-16` |
+| Alex Rivera | `u00563201` | `FSA007` `****6127` | 2027, and 2026 in its grace period | 2023-2025 | 2. January 2027 using 2026 grace-period money ($600 left until Mar 31, 2027) | `/?user_id=u00563201&as_of=2027-01-10` |
+| Linda Chen | `u00456781` | `FSA005` `****3318` | 2026 | 2023-2025 | 3. Overspent 2026 ($1,000 of $800): $0 remaining, "You have spent over $200 of the 2026 allowable FSA total", Dental budget exceeded at $0 left | `/?user_id=u00456781&as_of=2026-10-16` |
+| John Doe | `u00847265` | `FSA009` `****8853` | 2026 | none (joined in 2026) | 4. New 2026 account with no history | `/?user_id=u00847265&as_of=2026-10-16` |
 
 ## Tests
 `backend/tests/dashboard/test_a2_slice.py` is the main suite (CFG paths, boundary,
