@@ -31,7 +31,7 @@ describe('BudgetList (FR-05, DASH-ADR-002: read-only flags)', () => {
     expect(screen.getByText('⚠ Budget exceeded')).toBeInTheDocument();
     expect(screen.queryByText(/threshold reached/)).not.toBeInTheDocument();
     expect(screen.getByTestId('budget-fill-b-fsa005-dental').style.width).toBe('100%');
-    expect(screen.getByTestId('budget-b-fsa005-dental')).toHaveTextContent('$850 of $500 · -$350 left');
+    expect(screen.getByTestId('budget-b-fsa005-dental')).toHaveTextContent('$850 of $500 · $0 left');  // DASH-ADR-016
   });
 
   it('shows an empty state; "Set up a budget" is disabled without a link', () => {

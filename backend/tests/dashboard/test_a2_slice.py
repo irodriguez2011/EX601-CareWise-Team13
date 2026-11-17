@@ -22,6 +22,7 @@ from carewise.domain.models import (
 from carewise.domain.repositories import FSARepository, TransactionRepository
 from carewise.domain.spending_service import SpendingService
 from carewise.presentation.dashboard_controller import DashboardController
+from carewise.presentation.dashboard_view import DashboardViewModel
 
 D = Decimal
 GRACE = GracePeriod(date(2027, 1, 1), date(2027, 3, 31))
@@ -154,9 +155,15 @@ def test_T5_unknown_user_is_rejected_and_nothing_is_shown():  # P5
     assert view.balance is None and view.order == []
 
 
-@pytest.mark.skip(reason="T6 / B1 / gap G2: a negative spent amount (refund) has no expected value")
-def test_T6_negative_spent_gap_G2():
-    pass
+@pytest.mark.parametrize("rows, spent, remaining", [  # T6 = B1, gap G2 closed by DASH-ADR-016
+    ([("acc-1", "-0.01", date(2026, 3, 1))], "0.00", "7500.00"),        # refund alone: not below 0
+    ([("acc-1", "100.00", date(2026, 3, 1)), ("acc-1", "-30.00", date(2026, 3, 9))],
+     "70.00", "7430.00"),                                                # refund reduces spent
+])
+def test_T6_refund_reduces_spent_never_below_zero(rows, spent, remaining):
+    ctrl, view = dashboard(TODAY, [ACC1()], rows)
+    ctrl.open_dashboard("uid001", "acc-1")
+    assert balance_of(view) == (2026, D("7500.00"), D(spent), D(remaining))
 
 
 @pytest.mark.parametrize("spent, remaining", [  # T7, T8, T9 = B3, B4, B5
@@ -170,9 +177,19 @@ def test_T7_T8_T9_spent_boundaries(spent, remaining):
     assert balance_of(view) == (2026, D("7500.00"), D(spent), D(remaining))
 
 
-@pytest.mark.skip(reason="T10 / B6 / gap G1: spent above the yearly maximum has no expected value")
-def test_T10_spent_above_maximum_gap_G1():
-    pass
+@pytest.mark.parametrize("spent, notices", [  # T9 = B5 (at total), T10 = B6: gap G1, DASH-ADR-016
+    ("7500.00", []),
+    ("7500.01", ["You have spent over $0.01 of the 2026 allowable FSA total. "
+                 "Please check your account."]),
+])
+def test_T10_spent_above_maximum_shows_zero_left_and_a_notice(spent, notices):
+    acc = ACC1()
+    ctrl = DashboardController(FakeAccounts(acc), SpendingService(FakeTransactions(
+        [("acc-1", spent, date(2026, 3, 1))])), view := DashboardViewModel(), today=lambda: TODAY)
+    ctrl.open_dashboard("uid001", "acc-1")
+    data = view.to_dict()
+    assert data["balance"] == {"total": 7500.0, "spent": float(spent), "remaining": 0.0}
+    assert data["over_limit_notices"] == notices
 
 
 @pytest.mark.parametrize("when, counted", [  # T11 = B7..B12
@@ -280,9 +297,17 @@ def test_H_T2_H_T3_spent_just_below_and_at_yearly_maximum(spent, remaining):  # 
     assert history_rows({2025: spent}) == [(2025, D("3300"), D(spent), D(remaining))]
 
 
-@pytest.mark.skip(reason="H-T4 / H-B3 / gap G1: spent above the yearly maximum has no expected value")
-def test_H_T4_spent_above_yearly_maximum_gap_G1():
-    pass
+def test_H_T4_spent_above_yearly_maximum_shows_zero_left():  # H-B3, gap G1 (DASH-ADR-016)
+    assert history_rows({2025: "3300.01"}) == [(2025, D("3300"), D("3300.01"), D("0.00"))]
+    acc, spending = history_account({2025: "3300.01"})
+    ctrl = DashboardController(FakeAccounts(acc), SpendingService(FakeTransactions(spending)),
+                               view := DashboardViewModel(), today=lambda: TODAY)
+    ctrl.open_dashboard("uid001", "acc-1")
+    assert [(h["year"], h["over_limit"]) for h in view.to_dict()["history"]] == [(2025, True)]
+    # selecting that year shows the notice for it
+    ctrl.open_dashboard("uid001", "acc-1", 2025)
+    assert view.to_dict()["over_limit_notices"][-1] == (
+        "You have spent over $0.01 of the 2025 allowable FSA total. Please check your account.")
 
 
 def test_H_T5_no_earlier_year_gives_empty_history_without_error():  # H-P3, H-B4

@@ -7,6 +7,7 @@ import BalanceBars from './BalanceBars';
 import BudgetList from './BudgetList';
 import CategoryDonut from './CategoryDonut';
 import DeadlineNotice from './DeadlineNotice';
+import OverLimitNotice from './OverLimitNotice';
 import Sidebar from './Sidebar';
 import YearSelector from './YearSelector';
 
@@ -79,6 +80,8 @@ export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API
 
         {/* FR-03 / FR-04: the notice sits above the dashboard content */}
         <DeadlineNotice message={error ? null : data?.deadline_notice} />
+        {/* Gap G1: spending above the plan-year total, right below the deadline notice */}
+        <OverLimitNotice messages={error ? null : data?.over_limit_notices} />
 
         {error && (
           <div className="error" role="status">

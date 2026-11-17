@@ -140,6 +140,6 @@ No FDX endpoint is called.
 | `transaction_date` | `...postedTimestamp` (`2026-01-01T00:00:00Z`) | date or timestamp is read |
 | `amount` | `...amount` as text (`"19.99"`) | FDX amounts are numbers; a number is also read, text is written so money never becomes a float |
 | spending category | `...carewise.categoryId` | |
-| debit / credit | `...debitCreditMemo` = `DEBIT` | `CREDIT` is rejected (refunds are not supported yet) |
+| debit / credit | `...debitCreditMemo` = `DEBIT` or `CREDIT` | `CREDIT` is a refund: read as a negative amount that reduces spent (net spent never below 0, DASH-ADR-016) |
 | balances | not stored | spent and remaining are derived from transactions (ADR-003 in the PDF) |
 | paging | not included | |

@@ -68,6 +68,7 @@ The dashboard links don't change. Addresses are in `src/routes.js`.
 | Area | Requirement | Source field |
 |---|---|---|
 | Deadline notice above the dashboard (90-day window, annual deadline first, then grace end) | FR-03, FR-04, DASH-ADR-010 | `deadline_notice` |
+| Over-limit notice right below it: "You have spent over $X of the YYYY allowable FSA total. Please check your account." | gap G1, DASH-ADR-016 | `over_limit_notices` |
 | Spent and Total bars | FR-01 | `balance` |
 | Grace-period line (only during an active grace period) | FR-04 / G4 | `grace_balance` |
 | Spent / Remaining tabs with a donut by category | FR-01 (balance type) | `balance`, `budgets[].spent/remaining` |

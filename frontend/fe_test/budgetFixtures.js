@@ -215,7 +215,7 @@ export const CREATED_DENTAL_2025 = {
   "start_date": "2025-01-01",
   "end_date": "2025-12-31",
   "spent": 1840.0,
-  "remaining": -1690.0,
+  "remaining": 0.0,
   "threshold_reached": true,
   "exceeded": true
 };
@@ -280,7 +280,7 @@ export const SETUP_2025_AFTER = {
       "start_date": "2025-01-01",
       "end_date": "2025-12-31",
       "spent": 1840.0,
-      "remaining": -1690.0,
+      "remaining": 0.0,
       "threshold_reached": true,
       "exceeded": true
     }

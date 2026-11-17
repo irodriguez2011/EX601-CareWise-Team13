@@ -70,7 +70,7 @@ describe('Budget setup page (Screen 2)', () => {
     expect(await screen.findByText('Saved the Dental budget: $150, alert at 80%.')).toBeInTheDocument();
     // 2025 already holds $1,840 of Dental spending, so the new budget is exceeded at once
     const row = await screen.findByTestId('setup-budget-3f9c2a1b7e4d');
-    expect(row).toHaveTextContent('$1,840 of $150 · -$1,690 left');
+    expect(row).toHaveTextContent('$1,840 of $150 · $0 left');  // DASH-ADR-016
     expect(row).toHaveTextContent('Budget exceeded');
     // the form starts over for the next budget and cannot resend Dental
     const next = screen.getByRole('region', { name: 'New budget' });

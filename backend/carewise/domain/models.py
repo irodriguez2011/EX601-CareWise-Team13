@@ -108,11 +108,14 @@ class CategoryBudget:
         )
 
     def calculate_amount_spent(self, transactions: list[Transaction]) -> Decimal:
-        return sum((t.amount for t in transactions if self.counts_toward(t)), Decimal("0"))
+        """Net spent: purchases minus refunds (negative amounts), never below 0 (DASH-ADR-016)."""
+        net = sum((t.amount for t in transactions if self.counts_toward(t)), Decimal("0"))
+        return max(net, Decimal("0"))
 
     def calculate_remaining(self, amount_spent: Decimal) -> Decimal:
-        """Negative when the budget is exceeded (shows how far over)."""
-        return self.budget_amount - amount_spent
+        """Never below zero: an exceeded budget shows $0 left, like the plan-year balance
+        (DASH-ADR-016). is_exceeded() still tells that it went over."""
+        return max(self.budget_amount - amount_spent, Decimal("0"))
 
     def threshold_amount(self) -> Decimal:
         return self.budget_amount * self.alert_threshold / Decimal("100")
@@ -196,17 +199,23 @@ class PlanYear:
         return self.start_date <= as_of <= self.end_date
 
     def calculate_spent(self, transactions: list[Transaction]) -> Decimal:
-        """Spent is always derived from transactions (never stored)."""
-        return sum(
+        """Spent is always derived from transactions (never stored). Refunds are negative
+        amounts and reduce it; net spent is never below 0 (DASH-ADR-016, gap G2)."""
+        net = sum(
             (t.amount for t in transactions if self.contains(t.transaction_date)),
             Decimal("0"),
         )
+        return max(net, Decimal("0"))
 
     def calculate_remaining(self, amount_spent: Decimal) -> Decimal:
         """Never below zero: an overspent year shows $0 remaining."""
         if amount_spent < 0:
             raise ValueError("amount spent must not be negative")
         return max(self.total_amount - amount_spent, Decimal("0"))
+
+    def over_limit_amount(self, amount_spent: Decimal) -> Decimal:
+        """How far spending went above the plan-year total; 0 when it did not (gap G1)."""
+        return max(amount_spent - self.total_amount, Decimal("0"))
 
 
 @dataclass
@@ -275,6 +284,21 @@ class User:
         return list(self.accounts)
 
 
+def money_text(amount: Decimal) -> str:
+    """$1,171 for whole dollars, $0.01 otherwise (the notices' money format)."""
+    return f"${amount:,.0f}" if amount == amount.to_integral_value() else f"${amount:,.2f}"
+
+
+def over_limit_message(plan_year: PlanYear, amount_spent: Decimal) -> str | None:
+    """Gap G1 (DASH-ADR-016): shown below the deadline notice when spending is above the
+    plan-year total. None when it is not."""
+    over = plan_year.over_limit_amount(amount_spent)
+    if over <= 0:
+        return None
+    return (f"You have spent over {money_text(over)} of the {plan_year.year} allowable FSA "
+            "total. Please check your account.")
+
+
 class DeadlineNotification:
     """Derived, never stored: expiry warning shown above the dashboard (FR-03, FR-04)."""
 
@@ -304,9 +328,7 @@ class DeadlineNotification:
     def build_message(self) -> str:
         if not self._applies:
             raise ValueError("no deadline notification applies")
-        amount = self.amount_remaining
-        money = (f"${amount:,.0f}" if amount == amount.to_integral_value()
-                 else f"${amount:,.2f}")
+        money = money_text(self.amount_remaining)
         if self.days_left == 0:
             when = "today"
         elif self.days_left == 1:
