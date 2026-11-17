@@ -15,8 +15,10 @@ export default function DeadlineNotice({ message }) {
   return (
     <div className="deadline-notice" role="alert">
       <span aria-hidden="true">⏳</span>
-      <strong className="deadline-notice__headline">{headline}</strong>
-      {deadline && <>{' '}<span className="deadline-notice__deadline">{deadline}</span></>}
+      <span className="deadline-notice__text">
+        <strong className="deadline-notice__headline">{headline}</strong>
+        {deadline && <>{' '}<span className="deadline-notice__deadline">{deadline}</span></>}
+      </span>
     </div>
   );
 }
