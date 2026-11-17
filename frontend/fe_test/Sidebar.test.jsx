@@ -5,12 +5,18 @@ import userEvent from '@testing-library/user-event';
 import { ACCOUNTS } from './fixtures';
 
 describe('Sidebar', () => {
-  it('marks Dashboard active, links Budget setup, and disables Products (not built)', () => {
+  it('marks Dashboard active and links Budget setup and Products', () => {
     render(<Sidebar active="dashboard" />);
     expect(screen.getByRole('link', { name: /Dashboard/ })).toHaveAttribute('aria-current', 'page');
     expect(screen.getByRole('link', { name: /Budget setup/ })).toHaveAttribute('href', '/budget-setup');
-    expect(screen.getByText('Products').closest('[aria-disabled]')).toHaveAttribute('aria-disabled', 'true');
+    expect(screen.getByRole('link', { name: /Products/ })).toHaveAttribute('href', '/products');
     expect(screen.getByText('Dummy data')).toBeInTheDocument();
+  });
+
+  it('marks Products active on the Products page and keeps the test user', () => {
+    render(<Sidebar active="products" search="?user_id=u00634718&account_id=FSA007&budget_id=b-1" />);
+    expect(screen.getByRole('link', { name: /Products/ })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByRole('link', { name: /Products/ })).toHaveAttribute('href', '/products?user_id=u00634718');
   });
 
   it('keeps the test user and date when moving between pages', () => {
