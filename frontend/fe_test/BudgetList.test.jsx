@@ -40,6 +40,18 @@ describe('BudgetList (FR-05, DASH-ADR-002: read-only flags)', () => {
     expect(screen.getByRole('button', { name: '+ Set up a budget' })).toBeDisabled();
   });
 
+  it('each budget gets an Edit link to that budget on the budget setup page', () => {
+    render(<BudgetList budgets={FSA005_EXCEEDED.budgets} planYear={2026}
+      editHref={(b) => `/budget-setup?budget_id=${b.budget_id}`} />);
+    expect(screen.getByRole('link', { name: 'Edit Dental budget' }))
+      .toHaveAttribute('href', '/budget-setup?budget_id=b-fsa005-dental');
+  });
+
+  it('shows no Edit link when no link is given', () => {
+    render(<BudgetList budgets={FSA005_EXCEEDED.budgets} planYear={2026} />);
+    expect(screen.queryByRole('link', { name: /^Edit / })).not.toBeInTheDocument();
+  });
+
   it('"Set up a budget" links to the budget setup page when given a link', () => {
     render(<BudgetList budgets={[]} planYear={2027} setupHref="/budget-setup?account_id=FSA007&year=2027" />);
     expect(screen.getByRole('link', { name: '+ Set up a budget' }))

@@ -56,13 +56,19 @@ API, so no server is needed.
 (`BudgetController.show_setup_options(user_id, account_id)`). `user_id` and `as_of` are kept
 when moving between pages.
 
-The Budget setup page itself belongs to the budget slice and is not built yet. Until it is,
-`/budget-setup` shows a placeholder (`src/components/BudgetSetupPage.jsx`) that confirms which
-account and year arrived. To connect the real page:
-1. Build it as a component that reads `user_id`, `account_id` and `year` from the URL.
-2. In `src/App.jsx`, render it instead of `BudgetSetupPage` for `ROUTES.budgetSetup`.
+The Budget setup page (`src/components/BudgetSetupPage.jsx`, budget slice) is the real page:
+it reads `user_id`, `account_id` and `year` from the URL and saves through
+`POST /api/budgets` and `PUT /api/budgets/{budget_id}` (`src/api/budgetApi.js`).
 
-The dashboard links don't change. Addresses are in `src/routes.js`.
+* Each dashboard budget has an **Edit** link that adds `budget_id`; the Budget setup page then
+  opens that budget for editing (amount and alert threshold only, FR-07).
+* **← Back to dashboard** carries `account_id`, so the dashboard reopens the same account. The
+  dashboard only uses an `account_id` that is in the user's own account list; otherwise it opens
+  the first account.
+* The dashboard itself stays read-only (DASH-ADR-002): every change happens on Budget setup,
+  and the dashboard shows the saved amount, threshold and recalculated flags on its next load.
+
+Addresses are in `src/routes.js` (`budgetSetupHref`, `dashboardHref`).
 
 ## What the page shows
 | Area | Requirement | Source field |
@@ -77,8 +83,8 @@ The dashboard links don't change. Addresses are in `src/routes.js`.
 | Error message + Retry; errors logged | DASH-ADR-015 | HTTP status / `detail` |
 
 **Not included (omitted in the design):** custom date ranges (ADR-001), creating, storing or
-acknowledging alerts, budget editing, the real Budget setup page (only a placeholder, see above),
-the Products page, login, account linking.
+acknowledging alerts, editing budgets on the dashboard itself (Edit opens Budget setup), login,
+account linking.
 
 ## Differences from the wireframe
 * The account label is "FSA · ****4821": the provider name ("Aetna") is not in the API or database.
@@ -86,13 +92,13 @@ the Products page, login, account linking.
 * Category colours are the wireframe hues stepped darker to meet contrast on the dark
   surface; "Other" is neutral grey because the wireframe's indigo is hard to tell apart
   from Medical devices' purple.
-* "Budget setup" and "+ Set up a budget" open the Budget setup placeholder; "Products" is disabled (not built yet).
+* Each category budget has an "Edit" link (not in the wireframe) that opens it on Budget setup.
 * When some spending or remaining money is outside every budget, the donut adds a grey
   "Not budgeted" segment so the ring adds up to the centre figure.
 
 ## Layout
 ```
-src/routes.js               page addresses and the dashboard -> budget setup link
+src/routes.js               page addresses, dashboard <-> budget setup links
 src/api/dashboardApi.js     fetch calls to /api/accounts and /api/dashboard, ApiError
 src/utils/errorLog.js       error log + friendly messages (DASH-ADR-015)
 src/utils/format.js         money format, category colours, limits
