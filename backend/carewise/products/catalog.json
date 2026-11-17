@@ -1,0 +1,35 @@
+{
+  "_note": "Mock FSA product catalog for the MVP Products page (ADR-0003). Category ids and names match sql/account.sql. Prices are text so they load as exact Decimal. fsa_eligible=false rows exist to prove the page never lists them.",
+  "products": [
+    {"product_id": "p-night-guard", "name": "Dental night guard", "description": "Custom-fit guard for teeth grinding", "price": "39.99", "category_id": "c-dental", "category_name": "Dental", "fsa_eligible": true},
+    {"product_id": "p-pain-gel", "name": "Tooth pain relief gel", "description": "Fast-acting oral pain gel, 0.33 oz", "price": "8.99", "category_id": "c-dental", "category_name": "Dental", "fsa_eligible": true},
+    {"product_id": "p-ortho-wax", "name": "Orthodontic wax", "description": "Relief for braces irritation, 5 pack", "price": "4.99", "category_id": "c-dental", "category_name": "Dental", "fsa_eligible": true},
+    {"product_id": "p-denture-adhesive", "name": "Denture adhesive", "description": "All-day hold cream, 2.4 oz", "price": "6.49", "category_id": "c-dental", "category_name": "Dental", "fsa_eligible": true},
+    {"product_id": "p-teething-gel", "name": "Baby teething gel", "description": "Gentle oral relief for infants", "price": "7.49", "category_id": "c-dental", "category_name": "Dental", "fsa_eligible": true},
+    {"product_id": "p-cold-sore", "name": "Cold sore treatment", "description": "Cream, 2 g tube", "price": "17.99", "category_id": "c-dental", "category_name": "Dental", "fsa_eligible": true},
+    {"product_id": "p-whitening", "name": "Whitening strips", "description": "Cosmetic teeth whitening, 14 treatments", "price": "29.99", "category_id": "c-dental", "category_name": "Dental", "fsa_eligible": false},
+
+    {"product_id": "p-reading-glasses", "name": "Reading glasses", "description": "+1.50 strength, 2 pack", "price": "19.99", "category_id": "c-vision", "category_name": "Vision", "fsa_eligible": true},
+    {"product_id": "p-lens-solution", "name": "Contact lens solution", "description": "Multi-purpose, 12 fl oz", "price": "12.50", "category_id": "c-vision", "category_name": "Vision", "fsa_eligible": true},
+    {"product_id": "p-eye-drops", "name": "Lubricating eye drops", "description": "Dry eye relief, 0.5 fl oz", "price": "11.49", "category_id": "c-vision", "category_name": "Vision", "fsa_eligible": true},
+    {"product_id": "p-sunglasses", "name": "Fashion sunglasses", "description": "Non-prescription, polarized", "price": "24.99", "category_id": "c-vision", "category_name": "Vision", "fsa_eligible": false},
+
+    {"product_id": "p-allergy-tabs", "name": "Allergy relief tablets", "description": "24-hour, 30 count", "price": "14.99", "category_id": "c-rx", "category_name": "Prescriptions", "fsa_eligible": true},
+    {"product_id": "p-pain-reliever", "name": "Pain reliever", "description": "Ibuprofen 200 mg, 100 count", "price": "9.99", "category_id": "c-rx", "category_name": "Prescriptions", "fsa_eligible": true},
+    {"product_id": "p-heartburn", "name": "Heartburn relief", "description": "Acid reducer, 42 tablets", "price": "18.49", "category_id": "c-rx", "category_name": "Prescriptions", "fsa_eligible": true},
+
+    {"product_id": "p-bp-monitor", "name": "Blood pressure monitor", "description": "Upper arm cuff, digital", "price": "49.99", "category_id": "c-devices", "category_name": "Medical devices", "fsa_eligible": true},
+    {"product_id": "p-thermometer", "name": "Digital thermometer", "description": "Oral and underarm, 10-second read", "price": "12.99", "category_id": "c-devices", "category_name": "Medical devices", "fsa_eligible": true},
+    {"product_id": "p-pulse-oximeter", "name": "Pulse oximeter", "description": "Fingertip, with lanyard", "price": "29.99", "category_id": "c-devices", "category_name": "Medical devices", "fsa_eligible": true},
+
+    {"product_id": "p-first-aid-kit", "name": "First aid kit", "description": "140 pieces, travel case", "price": "24.99", "category_id": "c-firstaid", "category_name": "First aid", "fsa_eligible": true},
+    {"product_id": "p-bandages", "name": "Adhesive bandages", "description": "Assorted sizes, 100 count", "price": "6.99", "category_id": "c-firstaid", "category_name": "First aid", "fsa_eligible": true},
+    {"product_id": "p-antiseptic", "name": "Antiseptic wipes", "description": "Individually wrapped, 40 count", "price": "5.49", "category_id": "c-firstaid", "category_name": "First aid", "fsa_eligible": true},
+
+    {"product_id": "p-light-therapy", "name": "Light therapy lamp", "description": "10,000 lux, for seasonal mood support", "price": "59.99", "category_id": "c-mental", "category_name": "Mental health", "fsa_eligible": true},
+    {"product_id": "p-sleep-aid", "name": "Sleep aid", "description": "Diphenhydramine 25 mg, 32 count", "price": "8.49", "category_id": "c-mental", "category_name": "Mental health", "fsa_eligible": true},
+
+    {"product_id": "p-sunscreen", "name": "Sunscreen SPF 50", "description": "Broad spectrum, 3 fl oz", "price": "10.99", "category_id": "c-other", "category_name": "Other", "fsa_eligible": true},
+    {"product_id": "p-heating-pad", "name": "Heating pad", "description": "Electric, moist heat option", "price": "29.99", "category_id": "c-other", "category_name": "Other", "fsa_eligible": true}
+  ]
+}
