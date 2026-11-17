@@ -103,7 +103,8 @@ export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API
 
         {data && !error && (
           <>
-            <BalanceBars balance={data.balance} graceBalance={data.grace_balance} />
+            <BalanceBars balance={data.balance} graceBalance={data.grace_balance}
+              showingSpent={balanceType === 'spent'} onShowSpent={() => setBalanceType('spent')} />
             {data.balance && (
               <div className="panels">
                 <CategoryDonut budgets={data.budgets} balance={data.balance}

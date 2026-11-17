@@ -76,6 +76,18 @@ describe('Dashboard page (Screen 1)', () => {
       expect.objectContaining({ balanceType: 'remaining' })));
   });
 
+  it('clicking the Spent bar at the top switches the donut back to Spent', async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} api={api} />);
+    await screen.findByRole('alert');
+    await userEvent.click(screen.getByRole('tab', { name: 'Remaining' }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Remaining' })).toHaveAttribute('aria-selected', 'true'));
+    await userEvent.click(screen.getByRole('button', { name: /show spent by category/i }));
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Spent' })).toHaveAttribute('aria-selected', 'true'));
+    expect(api.fetchDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ balanceType: 'spent' }));
+    expect(screen.getByRole('button', { name: /show spent by category/i })).toHaveAttribute('aria-pressed', 'true');
+  });
+
   it('clicking a past year loads that year and keeps the year row', async () => {
     const api = makeApi();
     render(<Dashboard userId={USER_ID} api={api} />);

@@ -35,6 +35,9 @@ body { margin: 0; background: var(--bg); }
 .balance-bars { margin-bottom: 20px; display: flex; flex-direction: column; gap: 8px; }
 .balance-bars__row { display: grid; grid-template-columns: 56px 1fr 80px; align-items: center; gap: 12px; font-weight: 600; font-size: 0.9rem; }
 .balance-bars__value { text-align: right; }
+.balance-bars__row--button { width: 100%; padding: 4px 6px; margin: -4px -6px; box-sizing: content-box; background: none; border: none; border-radius: 6px; color: inherit; font: inherit; font-weight: 600; font-size: 0.9rem; text-align: left; cursor: pointer; }
+.balance-bars__row--button:hover { background: var(--track); }
+.balance-bars__row--button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .balance-bars__grace { margin: 4px 0 0; font-size: 0.85rem; color: var(--notice-text); }
 .track { position: relative; height: 6px; background: var(--track); border-radius: 4px; }
 .fill { height: 100%; border-radius: 4px; }
