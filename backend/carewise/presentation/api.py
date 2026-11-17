@@ -34,6 +34,7 @@ from carewise.data.postgres_repositories import PostgresFSARepository, PostgresT
 from carewise.domain.models import AccountNotFoundError, BalanceType, PlanYearNotFoundError
 from carewise.domain.repositories import BudgetRepository, FSARepository, TransactionRepository
 from carewise.domain.spending_service import SpendingService
+from carewise.products.api import build_products_router
 
 from .dashboard_controller import DashboardController
 from .dashboard_view import DashboardViewModel
@@ -100,6 +101,7 @@ app.add_middleware(  # lets a React dev server (Vite) call this API later
     allow_headers=["*"],
 )
 configure_logging()
+app.include_router(build_products_router(accounts, spending))  # Products page (ADR-0003)
 
 
 # --- error log (DASH-ADR-015): log, then reply exactly as FastAPI would --------

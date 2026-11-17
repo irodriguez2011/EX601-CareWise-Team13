@@ -105,6 +105,26 @@ def test_T17_update_unknown_budget_is_rejected(service, budgets):          # P-A
     assert budgets.save_calls == 0
 
 
+def test_T40_create_for_unknown_account_is_unauthorized(service, budgets):   # P-A5, I3
+    # An account that does not exist has no manager, so no user may budget for it.
+    # Branch coverage alone misses this: "account is None or ..." is one branch.
+    with pytest.raises(PermissionError):
+        service.create_budget(OWNER, "acct-missing", DENTAL, D("400.00"), D("75"),
+                              PLAN_START, PLAN_END)
+    assert budgets.all() == [] and budgets.save_calls == 0
+
+
+def test_T41_rejected_update_leaves_active_alert_active(service, budgets, alerts):  # P-A6, I1, I4
+    # I1: a rejected update changes nothing, and that includes the alert history.
+    b = create(service)
+    alert = service.evaluate_budget(b, D("350.00"))           # THRESHOLD_REACHED, active
+    with pytest.raises(ValueError):
+        service.update_budget(OWNER, b.budget_id, D("500.00"), D("0"))
+    assert [a.alert_status for a in alerts.find_for_budget(b.budget_id)] == ["active"]
+    assert alert.alert_status == "active"
+    assert service.evaluate_budget(b, D("350.00")) is None    # still suppressed (I4)
+
+
 # ---------------------------------------------------------------------------
 # Behavior B: threshold alert and exceeded status  (basis R4, R5, I4)
 # $400 budget at 75%  ->  threshold amount $300.00, budget amount $400.00

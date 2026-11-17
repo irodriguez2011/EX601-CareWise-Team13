@@ -31,6 +31,10 @@ class EligibleProduct:
         return self._name
 
     @property
+    def description(self) -> str:
+        return self._description
+
+    @property
     def category(self) -> SpendingCategory:
         return self._category
 
