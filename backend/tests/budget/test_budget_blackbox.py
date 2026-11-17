@@ -142,7 +142,8 @@ def test_T41_rejected_update_leaves_active_alert_active(service, budgets, alerts
 def test_alert_boundaries(service, alerts, dental_400_at_75, tid, spent, expected_type, exceeded):
     alert = service.evaluate_budget(dental_400_at_75, D(spent))
     assert dental_400_at_75.is_exceeded(D(spent)) is exceeded
-    assert dental_400_at_75.calculate_remaining(D(spent)) == D("400.00") - D(spent)
+    # DASH-ADR-016: "left" is never negative; an exceeded budget shows $0 left (T25).
+    assert dental_400_at_75.calculate_remaining(D(spent)) == max(D("400.00") - D(spent), D("0"))
     if expected_type is None:
         assert alert is None and alerts.all() == []
     else:
@@ -223,3 +224,15 @@ def test_T39_spent_sums_only_matching_transactions(spring_budget):          # R2
     assert spent == D("100.00")
     assert spring_budget.calculate_remaining(spent) == D("300.00")
     assert not hasattr(spring_budget, "amount_spent")   # I2: spent is never stored
+
+
+def test_T42_refund_reduces_budget_spent_never_below_zero(spring_budget):  # DASH-ADR-016, G2
+    bought, refund = tx(date(2026, 4, 1), "100.00"), tx(date(2026, 4, 2), "-30.00")
+    assert spring_budget.calculate_amount_spent([bought, refund]) == D("70.00")
+    assert spring_budget.calculate_remaining(D("70.00")) == D("330.00")
+    assert spring_budget.calculate_amount_spent([refund]) == D("0")      # refund alone
+
+
+def test_T43_exceeded_budget_shows_zero_left_and_is_still_exceeded(spring_budget):  # ADR-016
+    assert spring_budget.calculate_remaining(D("850.00")) == D("0")
+    assert spring_budget.is_exceeded(D("850.00"))

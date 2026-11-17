@@ -59,7 +59,8 @@ export const WITH_GRACE_BALANCE = {
   grace_balance: { plan_year: 2025, total: 1500, spent: 500, remaining: 1000 },
 };
 
-// user u00456781, FSA005: overspent, budget exceeded, no notice (remaining is 0)
+// user u00456781, FSA005: overspent ($850 of $800), budget exceeded, no deadline notice;
+// remaining is 0 and the over-limit notice says how far over (DASH-ADR-016)
 export const FSA005_EXCEEDED = {
   account: { account_id: 'FSA005', account_number: '****3318' },
   plan_year: 2026,
@@ -67,8 +68,9 @@ export const FSA005_EXCEEDED = {
   balance_type: 'spent',
   grace_balance: null,
   deadline_notice: null,
+  over_limit_notices: ['You have spent over $50 of the 2026 allowable FSA total. Please check your account.'],
   budgets: [
-    { budget_id: 'b-fsa005-dental', category: 'Dental', amount: 500, spent: 850, remaining: -350, alert_threshold: 90, threshold_reached: true, exceeded: true },
+    { budget_id: 'b-fsa005-dental', category: 'Dental', amount: 500, spent: 850, remaining: 0, alert_threshold: 90, threshold_reached: true, exceeded: true },
   ],
   history: [],
 };

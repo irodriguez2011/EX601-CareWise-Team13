@@ -70,7 +70,7 @@ describe('Budget setup page (Screen 2)', () => {
     expect(await screen.findByText('Saved the Dental budget: $150, alert at 80%.')).toBeInTheDocument();
     // 2025 already holds $1,840 of Dental spending, so the new budget is exceeded at once
     const row = await screen.findByTestId('setup-budget-3f9c2a1b7e4d');
-    expect(row).toHaveTextContent('$1,840 of $150 · -$1,690 left');
+    expect(row).toHaveTextContent('$1,840 of $150 · $0 left');  // DASH-ADR-016
     expect(row).toHaveTextContent('Budget exceeded');
     // the form starts over for the next budget and cannot resend Dental
     const next = screen.getByRole('region', { name: 'New budget' });
@@ -146,11 +146,30 @@ describe('Budget setup page (Screen 2)', () => {
     expect(await screen.findByTestId('setup-b-fsa001-dental')).toBeInTheDocument();
   });
 
-  it('links back to the dashboard keeping the test user', async () => {
+  it('links back to the dashboard keeping the test user and the account', async () => {
     open(makeApi(), `${FROM_DASHBOARD}&as_of=${AS_OF}`);
     await screen.findByTestId('setup-b-fsa001-dental');
     expect(screen.getByRole('link', { name: '← Back to dashboard' }))
-      .toHaveAttribute('href', `/?user_id=${USER_ID}&as_of=${AS_OF}`);
+      .toHaveAttribute('href', `/?user_id=${USER_ID}&as_of=${AS_OF}&account_id=FSA001`);
+  });
+
+  it("opened from a dashboard budget's Edit link, it opens that budget for editing (FR-07)", async () => {
+    const api = makeApi();
+    const user = userEvent.setup();
+    open(api, `${FROM_DASHBOARD}&budget_id=b-fsa001-dental`);
+    const form = await screen.findByRole('region', { name: 'Edit Dental budget' });
+    const amount = within(form).getByLabelText('Budget amount ($)');
+    await user.clear(amount);
+    await user.type(amount, '450');
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    await waitFor(() => expect(api.updateBudget).toHaveBeenCalledWith(
+      expect.objectContaining({ userId: USER_ID, budgetId: 'b-fsa001-dental', amount: '450' })));
+  });
+
+  it('an unknown budget_id just opens the page for a new budget', async () => {
+    open(makeApi(), `${FROM_DASHBOARD}&budget_id=b-nope`);
+    await screen.findByTestId('setup-b-fsa001-dental');
+    expect(screen.queryByRole('region', { name: /^Edit / })).not.toBeInTheDocument();
   });
 
   it('marks the page as active in the sidebar', async () => {

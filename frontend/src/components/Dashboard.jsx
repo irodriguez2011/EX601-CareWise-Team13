@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchAccounts, fetchDashboard } from '../api/dashboardApi';
 import { budgetSetupHref } from '../routes';
 import { friendlyMessage } from '../utils/errorLog';
@@ -7,6 +7,7 @@ import BalanceBars from './BalanceBars';
 import BudgetList from './BudgetList';
 import CategoryDonut from './CategoryDonut';
 import DeadlineNotice from './DeadlineNotice';
+import OverLimitNotice from './OverLimitNotice';
 import Sidebar from './Sidebar';
 import YearSelector from './YearSelector';
 
@@ -17,6 +18,9 @@ const DEFAULT_API = { fetchAccounts, fetchDashboard };
 export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API }) {
   const [accounts, setAccounts] = useState([]);
   const [accountId, setAccountId] = useState(null);
+  // ?account_id= (e.g. back from Budget setup) picks the account, once the user's account
+  // list confirms it is theirs; otherwise the first account is used.
+  const requestedAccountId = useRef(new URLSearchParams(search).get('account_id'));
   const [year, setYear] = useState(null);
   const [balanceType, setBalanceType] = useState('spent');
   const [data, setData] = useState(null);
@@ -33,7 +37,14 @@ export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API
       .then((list) => {
         if (cancelled) return;
         setAccounts(list);
-        setAccountId((prev) => (list.some((a) => a.account_id === prev) ? prev : list[0]?.account_id ?? null));
+        const has = (id) => list.some((a) => a.account_id === id);
+        const requested = requestedAccountId.current;
+        requestedAccountId.current = null;
+        setAccountId((prev) => {
+          if (has(prev)) return prev;
+          if (has(requested)) return requested;
+          return list[0]?.account_id ?? null;
+        });
         if (!list.length) setLoading(false);
       })
       .catch((e) => { if (!cancelled) { setError(e); setLoading(false); } });
@@ -79,6 +90,8 @@ export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API
 
         {/* FR-03 / FR-04: the notice sits above the dashboard content */}
         <DeadlineNotice message={error ? null : data?.deadline_notice} />
+        {/* Gap G1: spending above the plan-year total, right below the deadline notice */}
+        <OverLimitNotice messages={error ? null : data?.over_limit_notices} />
 
         {error && (
           <div className="error" role="status">
@@ -96,7 +109,9 @@ export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API
                 <CategoryDonut budgets={data.budgets} balance={data.balance}
                   balanceType={balanceType} onChangeType={setBalanceType} />
                 <BudgetList budgets={data.budgets} planYear={data.plan_year}
-                  setupHref={budgetSetupHref({ userId, accountId, year: data.plan_year }, search)} />
+                  setupHref={budgetSetupHref({ userId, accountId, year: data.plan_year }, search)}
+                  editHref={(b) => budgetSetupHref(
+                    { userId, accountId, year: data.plan_year, budgetId: b.budget_id }, search)} />
               </div>
             )}
             <YearSelector currentYear={currentYear}

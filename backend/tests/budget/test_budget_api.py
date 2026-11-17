@@ -128,6 +128,27 @@ def test_update_changes_amount_and_threshold(client, path):
     assert '"budgetAmount": "500.00"' in path.read_text()
 
 
+def test_update_from_the_dashboard_edit_link_shows_on_the_dashboard(client, path):
+    """Dashboard "Edit" link -> Budget setup PUT -> dashboard (cross-slice, FR-05/FR-07):
+    the dashboard reads the saved amount and threshold and recomputes its read-only flags."""
+    def dental():
+        dash = client.get("/api/dashboard", params={"user_id": MARIA, "account_id": "FSA001",
+                                                    "year": 2026, "as_of": AS_OF})
+        assert dash.status_code == 200
+        return next(b for b in dash.json()["budgets"] if b["budget_id"] == "b-fsa001-dental")
+
+    before = dental()
+    assert (before["amount"], before["alert_threshold"]) == (400, 75)
+    assert put(client, amount="900.00", threshold="90").status_code == 200
+    after = dental()
+    spent = after["spent"]
+    assert spent == before["spent"]                       # spending is never edited (Rule 4)
+    assert (after["amount"], after["alert_threshold"]) == (900, 90)
+    assert after["remaining"] == 900 - spent
+    assert after["threshold_reached"] == (spent >= 810)    # 90% of $900
+    assert after["exceeded"] is False
+
+
 @pytest.mark.parametrize("kwargs, status", [
     ({"threshold": "0"}, 422),                    # R3: rejected, unchanged (I1)
     ({"amount": "-1.00"}, 422),

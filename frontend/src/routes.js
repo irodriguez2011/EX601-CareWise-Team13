@@ -1,5 +1,5 @@
-// Page addresses shared by every page. When the Budget setup page (Nathan's slice) is built,
-// it plugs in at ROUTES.budgetSetup; the dashboard links already point there.
+// Page addresses shared by every page. The dashboard links into the Budget setup page
+// (budget slice) and that page links back to the same account.
 export const ROUTES = {
   dashboard: '/',
   budgetSetup: '/budget-setup',
@@ -24,8 +24,15 @@ export function buildHref(path, params = {}, currentSearch = '') {
 /**
  * Dashboard -> Budget setup handoff. Checkpoint 1 starts that page with
  * BudgetController.show_setup_options(user_id, account_id), so the link carries both,
- * plus the plan year the dashboard is showing.
+ * plus the plan year the dashboard is showing. With budgetId the page opens that budget
+ * for editing (FR-07).
  */
-export function budgetSetupHref({ userId, accountId, year }, currentSearch = '') {
-  return buildHref(ROUTES.budgetSetup, { user_id: userId, account_id: accountId, year }, currentSearch);
+export function budgetSetupHref({ userId, accountId, year, budgetId }, currentSearch = '') {
+  return buildHref(ROUTES.budgetSetup,
+    { user_id: userId, account_id: accountId, year, budget_id: budgetId }, currentSearch);
+}
+
+/** Budget setup -> Dashboard: back to the same account. */
+export function dashboardHref({ accountId }, currentSearch = '') {
+  return buildHref(ROUTES.dashboard, { account_id: accountId }, currentSearch);
 }

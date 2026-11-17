@@ -37,6 +37,28 @@ describe('Dashboard page (Screen 1)', () => {
       'href', '/budget-setup?as_of=2026-10-16&user_id=u00122344&account_id=FSA001&year=2026');
   });
 
+  it("each budget's Edit link opens that budget on the budget page", async () => {
+    render(<Dashboard userId={USER_ID} search="?as_of=2026-10-16" api={makeApi()} />);
+    await screen.findByRole('alert');
+    const [first] = FSA001_2026.budgets;
+    expect(screen.getByRole('link', { name: `Edit ${first.category} budget` })).toHaveAttribute('href',
+      `/budget-setup?as_of=2026-10-16&user_id=u00122344&account_id=FSA001&year=2026&budget_id=${first.budget_id}`);
+  });
+
+  it('opens the account named in ?account_id= (back from budget setup)', async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} search="?account_id=FSA002" api={api} />);
+    await waitFor(() => expect(api.fetchDashboard).toHaveBeenCalled());
+    expect(api.fetchDashboard.mock.calls[0][0].accountId).toBe('FSA002');
+  });
+
+  it("ignores an ?account_id= that is not one of the user's accounts", async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} search="?account_id=FSA999" api={api} />);
+    await waitFor(() => expect(api.fetchDashboard).toHaveBeenCalled());
+    expect(api.fetchDashboard.mock.calls.every(([a]) => a.accountId === 'FSA001')).toBe(true);
+  });
+
   it('places the deadline notice above the balance and panels', async () => {
     render(<Dashboard userId={USER_ID} api={makeApi()} />);
     const notice = await screen.findByRole('alert');
@@ -116,5 +138,18 @@ describe('Dashboard page (Screen 1)', () => {
     render(<Dashboard userId="u00789120" api={api} />);
     expect(await screen.findByText(/no linked fsa account/i)).toBeInTheDocument();
     expect(api.fetchDashboard).not.toHaveBeenCalled();
+  });
+
+  it('shows the over-limit notice right below the deadline notice (gap G1, DASH-ADR-016)', async () => {
+    const over = 'You have spent over $0.01 of the 2026 allowable FSA total. Please check your account.';
+    const api = makeApi({ fetchDashboard: vi.fn(() => Promise.resolve({ ...FSA001_2026, over_limit_notices: [over] })) });
+    render(<Dashboard userId={USER_ID} api={api} />);
+    await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(2));
+    const [deadline, overLimit] = screen.getAllByRole('alert');
+    expect(deadline).toHaveTextContent('$1,171 expires in 76 days');
+    expect(overLimit).toHaveTextContent(over);
+    expect(deadline.compareDocumentPosition(overLimit) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(overLimit.compareDocumentPosition(screen.getByTestId('balance-spent'))
+      & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

@@ -3,7 +3,7 @@ and turns it into plain data for the API (and so for the React page)."""
 from decimal import Decimal
 
 from carewise.domain.models import (
-    BalanceType, CategoryBudget, DeadlineNotification, PlanYear,
+    BalanceType, CategoryBudget, DeadlineNotification, PlanYear, over_limit_message,
 )
 
 
@@ -15,8 +15,14 @@ class DashboardViewModel:
     def __init__(self) -> None:
         self._data: dict = {
             "plan_year": None, "balance": None, "balance_type": None,
-            "grace_balance": None, "deadline_notice": None, "budgets": [], "history": [],
+            "grace_balance": None, "deadline_notice": None, "over_limit_notices": [],
+            "budgets": [], "history": [],
         }
+
+    def _note_over_limit(self, plan_year: PlanYear, amount_spent: Decimal) -> None:
+        message = over_limit_message(plan_year, amount_spent)
+        if message:
+            self._data["over_limit_notices"].append(message)
 
     def show_notification(self, notice: DeadlineNotification | None) -> None:
         self._data["deadline_notice"] = notice.build_message() if notice else None
@@ -30,6 +36,7 @@ class DashboardViewModel:
             "spent": _money(amount_spent),
             "remaining": _money(plan_year.calculate_remaining(amount_spent)),
         }
+        self._note_over_limit(plan_year, amount_spent)
 
     def show_grace_balance(self, plan_year: PlanYear, amount_spent: Decimal) -> None:
         self._data["grace_balance"] = {
@@ -38,6 +45,7 @@ class DashboardViewModel:
             "spent": _money(amount_spent),
             "remaining": _money(plan_year.calculate_remaining(amount_spent)),
         }
+        self._note_over_limit(plan_year, amount_spent)
 
     def show_budgets(self, budgets: list[CategoryBudget],
                      amounts_spent: dict[str, Decimal]) -> None:
@@ -61,6 +69,7 @@ class DashboardViewModel:
                 "year": p.year, "total": _money(p.total_amount),
                 "spent": _money(amounts_spent[p.plan_year_id]),
                 "remaining": _money(p.calculate_remaining(amounts_spent[p.plan_year_id])),
+                "over_limit": p.over_limit_amount(amounts_spent[p.plan_year_id]) > 0,
             }
             for p in plan_years
         ]

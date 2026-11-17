@@ -38,6 +38,7 @@ not the user's words.
 | [DASH-ADR-013](DASH-ADR-013-json-follows-fdx.md) | The JSON cache follows the FDX layout; no live FDX integration | Changed | Yes |
 | [DASH-ADR-014](DASH-ADR-014-one-shared-domain.md) | One shared domain model and repository interfaces for all three slices | Changed | Yes |
 | [DASH-ADR-015](DASH-ADR-015-error-log.md) | Log API errors in the frontend and to a backend log file | Added | Yes |
+| [DASH-ADR-016](DASH-ADR-016-refunds-and-overspending.md) | Remaining is never negative (budgets too); refunds reduce spent; overspending shows a notice | Decision | Yes |
 
 ## Open items these records depend on
 * DASH-ADR-013: the FDX field names are unverified until checked against the specification.

@@ -61,8 +61,10 @@ def test_remaining_keeps_its_meaning_when_a_plan_exists(wireframe_plan):
 
 
 def test_already_exceeded_budget_goes_negative_without_raising(dental_400):
+    # DASH-ADR-016: an exceeded budget shows $0 remaining, so Left after plan starts
+    # from $0 and only the plan goes below it: 0.00 - 8.99 (was -58.99 before ADR-016).
     dental_400.add_planned_purchase(PAIN_GEL, 1)
-    assert left_after_plan(dental_400, Decimal("450.00")) == Decimal("-58.99")
+    assert left_after_plan(dental_400, Decimal("450.00")) == Decimal("-8.99")
 
 
 def test_plan_past_the_limit_is_reported_not_blocked(dental_400):

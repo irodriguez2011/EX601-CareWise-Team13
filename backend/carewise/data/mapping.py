@@ -157,21 +157,24 @@ def transaction_to_fdx(doc: dict) -> dict:
         "accountId": doc["account_id"],
         "postedTimestamp": f"{as_date(doc['transaction_date']).isoformat()}T00:00:00Z",
         "description": doc.get("description") or "",
-        "amount": doc["amount"],
-        "debitCreditMemo": "DEBIT",
+        "amount": str(abs(as_decimal(doc["amount"]))),
+        "debitCreditMemo": "CREDIT" if as_decimal(doc["amount"]) < 0 else "DEBIT",
         "carewise": {"categoryId": doc["category_id"]},
     }}
 
 
 def transaction_from_fdx(item: dict) -> dict:
     descriptor = next(iter(item.values()))
-    if descriptor.get("debitCreditMemo", "DEBIT") != "DEBIT":
-        raise ValueError("only DEBIT transactions are supported (spending)")
+    memo = descriptor.get("debitCreditMemo", "DEBIT")
+    if memo not in ("DEBIT", "CREDIT"):
+        raise ValueError("debitCreditMemo must be DEBIT or CREDIT")
+    amount = abs(as_decimal(descriptor["amount"]))  # text or number: as_decimal reads both
     return {
         "transaction_id": descriptor["transactionId"],
         "account_id": descriptor["accountId"],
         "category_id": descriptor["carewise"]["categoryId"],
-        "amount": descriptor["amount"],              # text or number: as_decimal reads both
+        # CREDIT = a refund: stored as a negative amount so it reduces spent (DASH-ADR-016)
+        "amount": str(-amount if memo == "CREDIT" else amount),
         "transaction_date": descriptor["postedTimestamp"],
         "description": descriptor.get("description") or "",
     }
