@@ -26,3 +26,4 @@ cd frontend && npm install && npm run dev
 ```
 Tests: `pytest` (backend) and `cd frontend && npm test` (frontend, tests in `frontend/fe_test/`).
 Details: [`docs/dashboard_update.md`](docs/dashboard_update.md) and [`frontend/Dashboard_FE.md`](frontend/Dashboard_FE.md).
+Products page: [`frontend/Products_FE.md`](frontend/Products_FE.md).

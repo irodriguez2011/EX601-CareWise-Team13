@@ -1,10 +1,11 @@
 import { ROUTES, buildHref } from '../routes';
 
-// Wireframe sidebar. Products is another slice and not built yet, so it is disabled.
+// Wireframe sidebar. Products opens the user's first budget; its budget picker switches
+// between budgets (frontend/Products_FE.md).
 const NAV = [
   { id: 'dashboard', label: 'Dashboard', icon: '■', path: ROUTES.dashboard },
   { id: 'budget-setup', label: 'Budget setup', icon: '▦', path: ROUTES.budgetSetup },
-  { id: 'products', label: 'Products', icon: '⚕', path: null },
+  { id: 'products', label: 'Products', icon: '⚕', path: ROUTES.products },
 ];
 
 export default function Sidebar({ active = 'dashboard', search = '' }) {
