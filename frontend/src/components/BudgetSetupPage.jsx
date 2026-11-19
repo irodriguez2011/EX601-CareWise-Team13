@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { createBudget, deleteBudget, fetchBudgetSetup, updateBudget } from '../api/budgetApi';
 import { fetchAccounts } from '../api/dashboardApi';
-import { budgetSetupHref, dashboardHref, replaceUrl } from '../routes';
+import { budgetSetupHref, dashboardHref, productsHref, replaceUrl } from '../routes';
 import { serverFieldErrors, validateBudgetForm } from '../utils/budgetValidation';
 import { friendlyMessage } from '../utils/errorLog';
 import { colorFor, formatLeft, formatMoney, overBudgetText, percentOf } from '../utils/format';
@@ -138,6 +138,8 @@ export default function BudgetSetupPage({
         {setup && !error && (
           <div className="panels">
             <BudgetTable setup={setup} editingId={editing?.budget_id} locked={locked}
+              categoryHref={locked ? null   // Products plans the current year only
+                : (b) => productsHref({ userId, accountId, budgetId: b.budget_id }, search)}
               onEdit={(b) => { setEditing(b); setSavedMessage(null); }} />
             <BudgetForm key={`${setup.plan_year.plan_year_id}-${editing?.budget_id ?? 'new'}-${reload}`}
               setup={setup} editing={locked ? null : editing} locked={locked} onSave={save} onRemove={remove}
@@ -151,7 +153,7 @@ export default function BudgetSetupPage({
   );
 }
 
-function BudgetTable({ setup, editingId, locked, onEdit }) {
+function BudgetTable({ setup, editingId, locked, categoryHref, onEdit }) {
   const { budgets, plan_year: planYear } = setup;
   return (
     <section className="panel" aria-label="Budgets for this plan year">
@@ -173,7 +175,10 @@ function BudgetTable({ setup, editingId, locked, onEdit }) {
               <div className="budgets__head">
                 <span className="budgets__name">
                   <span className="swatch" style={{ background: colorFor(b.category) }} aria-hidden="true" />
-                  {b.category}
+                  {categoryHref ? (
+                    <a className="budgets__name-link" href={categoryHref(b)}
+                      title={`See eligible ${b.category.toLowerCase()} products`}>{b.category}</a>
+                  ) : b.category}
                 </span>
                 <span className="budgets__nums">
                   {formatMoney(b.spent)} of {formatMoney(b.amount)} ·{' '}

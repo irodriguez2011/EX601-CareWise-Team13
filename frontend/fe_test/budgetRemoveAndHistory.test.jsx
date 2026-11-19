@@ -170,3 +170,22 @@ describe('history plan years are read-only', () => {
     expect(screen.queryByRole('link', { name: /^Edit / })).not.toBeInTheDocument();
   });
 });
+
+describe('Budget setup category names link to their products', () => {
+  it('in the current year each category name opens its Products page', async () => {
+    open(makeApi(), `?user_id=${USER_ID}&account_id=FSA001&year=2026&as_of=${AS_OF}`);
+    const dental = await screen.findByRole('link', { name: 'Dental' });
+    expect(dental).toHaveAttribute('href',
+      `/products?user_id=${USER_ID}&as_of=${AS_OF}&account_id=FSA001&budget_id=b-fsa001-dental`);
+    expect(dental).toHaveClass('budgets__name-link');
+  });
+
+  it('a history year has no product links', async () => {
+    const user = userEvent.setup();
+    open(makeApi());
+    await screen.findByRole('link', { name: 'Dental' });
+    await user.selectOptions(screen.getByLabelText('Plan year'), '2025');
+    await screen.findAllByRole('note');
+    expect(screen.queryByRole('link', { name: 'Dental' })).not.toBeInTheDocument();
+  });
+});
