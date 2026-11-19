@@ -12,7 +12,8 @@ from datetime import date
 from decimal import Decimal
 
 from carewise.domain.models import (
-    CategoryBudget, FSAAccount, PlanYear, PlanYearNotFoundError, SpendingCategory,
+    CategoryBudget, FSAAccount, PlanYear, PlanYearClosedError, PlanYearNotFoundError,
+    SpendingCategory,
 )
 from carewise.domain.repositories import FSARepository
 from carewise.domain.spending_service import SpendingService
@@ -51,7 +52,9 @@ class BudgetController:
         return {
             "account": {"account_id": account.account_id,
                         "account_number": account.account_number},
-            "plan_year": _plan_year_dict(plan_year),
+            # editable: False for a history year (it has ended); its budgets are read-only
+            "plan_year": {**_plan_year_dict(plan_year),
+                          "editable": not plan_year.has_ended(self._today())},
             "plan_years": sorted((p.year for p in account.plan_years), reverse=True),
             "categories": [{"category_id": c.category_id, "category_name": c.category_name}
                            for c in SPENDING_CATEGORIES],
@@ -63,6 +66,11 @@ class BudgetController:
                       start_date: date | None = None, end_date: date | None = None) -> dict:
         account = self._load_account(user_id, account_id)
         plan_year = self._select_plan_year(account, year)
+        if plan_year.has_ended(self._today()):        # history years are read-only
+            end = plan_year.end_date
+            raise PlanYearClosedError(
+                f"History year budgets can't be created. The {plan_year.year} plan year "
+                f"ended on {end:%b} {end.day}, {end.year}.")
         start = start_date or plan_year.start_date      # default: the whole plan year
         end = end_date or plan_year.end_date
         if start < plan_year.start_date or end > plan_year.end_date:   # BUDGET-ADR-001
@@ -77,6 +85,10 @@ class BudgetController:
                       alert_threshold: Decimal) -> dict:
         return self._budget_dict(
             self._service.update_budget(user_id, budget_id, amount, alert_threshold))
+
+    def delete_budget(self, user_id: str, budget_id: str) -> dict:
+        budget = self._service.delete_budget(user_id, budget_id)
+        return {"budget_id": budget.budget_id, "category": budget.category.category_name}
 
     # --- helpers -----------------------------------------------------------
 
@@ -110,6 +122,7 @@ class BudgetController:
             "remaining": _money(budget.calculate_remaining(spent)),
             "threshold_reached": budget.is_threshold_reached(spent),
             "exceeded": budget.is_exceeded(spent),
+            "over_by": _money(budget.over_budget_amount(spent)),
         }
 
 

@@ -123,6 +123,18 @@ class JsonBudgetRepository(BudgetRepository):
             self._write()
             return budget
 
+    def delete(self, budget_id: str) -> bool:
+        with self._lock:
+            for account in self._accounts._accounts:
+                for plan_year in account["plan_years"]:
+                    rows = plan_year.get("budgets", [])
+                    for i, existing in enumerate(rows):
+                        if existing["budget_id"] == budget_id:
+                            del rows[i]
+                            self._write()
+                            return True
+            return False
+
     def _write(self) -> None:
         write_json_atomically(self._file_path, {
             "accounts": [account_to_fdx(a) for a in self._accounts._accounts],

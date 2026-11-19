@@ -44,6 +44,10 @@ class PlanYearNotFoundError(LookupError):
     pass
 
 
+class PlanYearClosedError(ValueError):
+    """A budget in a plan year that has already ended cannot be changed or removed."""
+
+
 @dataclass(frozen=True)
 class SpendingCategory:
     category_id: str
@@ -126,6 +130,11 @@ class CategoryBudget:
     def is_exceeded(self, amount_spent: Decimal) -> bool:
         return amount_spent > self.budget_amount
 
+    def over_budget_amount(self, amount_spent: Decimal) -> Decimal:
+        """How far spending went past the budget; $0 when it did not. Remaining stays at
+        $0 for an exceeded budget (DASH-ADR-016), so the page shows this amount instead."""
+        return max(amount_spent - self.budget_amount, Decimal("0"))
+
     # ---- planned purchases (products slice) ----
     @property
     def planned_purchases(self) -> tuple[PlannedPurchase, ...]:
@@ -197,6 +206,10 @@ class PlanYear:
 
     def contains(self, as_of: date) -> bool:
         return self.start_date <= as_of <= self.end_date
+
+    def has_ended(self, as_of: date) -> bool:
+        """A past (history) plan year: its budgets are read-only from then on."""
+        return self.end_date < as_of
 
     def calculate_spent(self, transactions: list[Transaction]) -> Decimal:
         """Spent is always derived from transactions (never stored). Refunds are negative

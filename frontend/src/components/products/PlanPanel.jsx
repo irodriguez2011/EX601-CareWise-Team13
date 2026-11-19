@@ -39,7 +39,7 @@ export default function PlanPanel({ budget, purchases, message }) {
         </div>
       </dl>
       <p className="products-plan__note">
-        Quantity must be at least 1. Estimated cost = price × quantity. Nothing is purchased here.
+        Estimated cost = price × quantity. Nothing is purchased here.
       </p>
     </section>
   );

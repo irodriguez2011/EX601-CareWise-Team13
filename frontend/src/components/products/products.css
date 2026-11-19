@@ -13,6 +13,8 @@
 .products-summary__stats .is-spent { color: var(--spent); }
 .products-summary__stats .is-remaining { color: #34D399; }
 .products-summary__stats .is-planned { color: var(--accent); }
+.products-summary__stats .is-over { color: var(--danger); }
+.products-summary__over { grid-column: 1 / -1; margin: 0; padding: 10px 14px; border: 1px solid var(--danger); border-radius: 8px; color: var(--alert-text); font-weight: 600; font-size: 0.9rem; }
 .products-summary__bar { display: flex; height: 8px; overflow: hidden; }
 .products-summary__planned { position: absolute; top: 0; height: 100%;
   background: repeating-linear-gradient(-45deg, var(--accent) 0 5px, #1E7FAE 5px 10px); }

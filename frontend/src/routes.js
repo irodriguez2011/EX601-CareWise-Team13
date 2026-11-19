@@ -41,6 +41,14 @@ export function productsHref({ userId, accountId, budgetId }, currentSearch = ''
     { user_id: userId, account_id: accountId, budget_id: budgetId }, currentSearch);
 }
 
+/** Keeps the page's current choice (account, budget) in the address bar without a reload,
+ * so refreshing or sharing the link reopens the same account. */
+export function replaceUrl(href) {
+  if (typeof window !== 'undefined' && window.history?.replaceState) {
+    window.history.replaceState(null, '', href);
+  }
+}
+
 /** Budget setup -> Dashboard: back to the same account. */
 export function dashboardHref({ accountId }, currentSearch = '') {
   return buildHref(ROUTES.dashboard, { account_id: accountId }, currentSearch);

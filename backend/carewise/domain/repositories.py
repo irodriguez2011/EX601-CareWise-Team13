@@ -45,6 +45,11 @@ class BudgetRepository(ABC):
     @abstractmethod
     def save(self, budget: CategoryBudget) -> CategoryBudget: ...
 
+    def delete(self, budget_id: str) -> bool:
+        """Removes the budget; False when there was none. Only the stores that budget
+        setup writes to need it, so it is not abstract (Interface Segregation)."""
+        raise NotImplementedError(f"{type(self).__name__} cannot delete budgets")
+
 
 class AlertRepository(ABC):
     @abstractmethod

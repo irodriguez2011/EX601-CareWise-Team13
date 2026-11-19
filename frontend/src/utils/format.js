@@ -10,6 +10,21 @@ export function formatMoney(value) {
   return Number.isInteger(n) ? usd0.format(n) : usd2.format(n);
 }
 
+/**
+ * "Left" is never shown below $0 (DASH-ADR-016): an overspent budget shows $0 left plus an
+ * explicit "over by" alert. The backend already floors it; this keeps the page safe anyway.
+ */
+export function formatLeft(value) {
+  if (value === null || value === undefined || Number.isNaN(Number(value))) return formatMoney(value);
+  return formatMoney(Math.max(0, Number(value)));
+}
+
+/** "⚠ Over budget by $350" when the backend sends over_by, else "⚠ Budget exceeded". */
+export function overBudgetText(budget) {
+  const over = Number(budget?.over_by);
+  return over > 0 ? `⚠ Over budget by ${formatMoney(over)}` : '⚠ Budget exceeded';
+}
+
 /** Rule (lim_a1_v3, ADR-001): history loads up to 3 plan years only. */
 export const MAX_HISTORY_YEARS = 3;
 

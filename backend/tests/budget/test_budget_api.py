@@ -56,7 +56,8 @@ def test_setup_options_for_the_dashboard_link(client):
     assert reply.status_code == 200
     data = reply.json()
     assert data["plan_year"] == {"plan_year_id": "FSA001-2026", "year": 2026,
-                                 "start_date": "2026-01-01", "end_date": "2026-12-31"}
+                                 "start_date": "2026-01-01", "end_date": "2026-12-31",
+                                 "editable": True}
     assert data["plan_years"] == [2026, 2025, 2024, 2023]
     assert len(data["categories"]) == 7
     dental = next(b for b in data["budgets"] if b["budget_id"] == "b-fsa001-dental")
@@ -117,7 +118,7 @@ def test_create_rejections_save_nothing(client, path, changes, status):
 # --- PUT /api/budgets/{id} -------------------------------------------------
 
 def put(client, budget_id="b-fsa001-dental", user=MARIA, amount="500.00", threshold="80"):
-    return client.put(f"/api/budgets/{budget_id}", json={
+    return client.put(f"/api/budgets/{budget_id}", params={"as_of": AS_OF}, json={
         "user_id": user, "budget_amount": amount, "alert_threshold": threshold})
 
 
@@ -181,4 +182,4 @@ def test_errors_are_logged(client, path):
     for handler in api.logger.handlers:
         handler.flush()
     log = (path.parent / "api.log").read_text()
-    assert "PUT /api/budgets/b-fsa001-dental -> 403" in log
+    assert f"PUT /api/budgets/b-fsa001-dental?as_of={AS_OF} -> 403" in log

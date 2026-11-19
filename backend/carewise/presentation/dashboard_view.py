@@ -58,6 +58,7 @@ class DashboardViewModel:
                 "alert_threshold": _money(b.alert_threshold),
                 "threshold_reached": b.is_threshold_reached(amounts_spent[b.budget_id]),
                 "exceeded": b.is_exceeded(amounts_spent[b.budget_id]),
+                "over_by": _money(b.over_budget_amount(amounts_spent[b.budget_id])),
             }
             for b in budgets
         ]
