@@ -1,4 +1,4 @@
-import { colorFor, formatMoney, percentOf } from '../utils/format';
+import { colorFor, formatLeft, formatMoney, overBudgetText, percentOf } from '../utils/format';
 
 // Shopping bag (the "Eligible Products" link); decorative, the link carries the name.
 function ShoppingBagIcon() {
@@ -16,7 +16,11 @@ function ShoppingBagIcon() {
 // Budget setup page (budget slice), which owns every change (FR-06, FR-07).
 // productsHref is given only while the donut shows Remaining for the current plan year; then a
 // budget with money left gets an "Eligible Products" link to the Products page for it.
-export default function BudgetList({ budgets, planYear, setupHref, editHref, productsHref }) {
+// categoryHref is given for the current plan year (either donut view): each category name
+// then links to its Products page, so every budget is one click from its products.
+export default function BudgetList({
+  budgets, planYear, setupHref, editHref, productsHref, categoryHref,
+}) {
   const rows = [...(budgets ?? [])].sort((a, b) => b.spent - a.spent);
   return (
     <section className="panel" aria-label="Category budgets">
@@ -31,10 +35,16 @@ export default function BudgetList({ budgets, planYear, setupHref, editHref, pro
               <div className="budgets__head">
                 <span className="budgets__name">
                   <span className="swatch" style={{ background: colorFor(b.category) }} aria-hidden="true" />
-                  {b.category}
+                  {categoryHref ? (
+                    <a className="budgets__name-link" href={categoryHref(b)}
+                      title={`See eligible ${b.category.toLowerCase()} products`}>{b.category}</a>
+                  ) : b.category}
                 </span>
                 <span className="budgets__nums">
-                  {formatMoney(b.spent)} of {formatMoney(b.amount)} · {formatMoney(b.remaining)} left
+                  {formatMoney(b.spent)} of {formatMoney(b.amount)} ·{' '}
+                  <span className={b.exceeded ? 'budgets__left is-over' : 'budgets__left'}>
+                    {formatLeft(b.remaining)} left
+                  </span>
                   {productsHref && b.remaining > 0 && (
                     <a className="budgets__products" href={productsHref(b)}
                       aria-label={`Eligible Products for ${b.category}`}>
@@ -56,7 +66,7 @@ export default function BudgetList({ budgets, planYear, setupHref, editHref, pro
                   title={`Alert at ${b.alert_threshold}%`} />
               </div>
               {b.exceeded ? (
-                <p className="budgets__alert" role="status">⚠ Budget exceeded</p>
+                <p className="budgets__alert" role="status">{overBudgetText(b)}</p>
               ) : b.threshold_reached ? (
                 <p className="budgets__alert" role="status">⚠ Alert: {b.alert_threshold}% threshold reached</p>
               ) : null}

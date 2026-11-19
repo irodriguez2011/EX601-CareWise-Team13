@@ -68,11 +68,18 @@ export function createBudget({ userId, accountId, year, categoryId, amount, thre
   });
 }
 
-/** FR-07: only the amount and the alert threshold can change. */
-export function updateBudget({ userId, budgetId, amount, threshold }) {
-  return sendJson('PUT', buildUrl(`/api/budgets/${encodeURIComponent(budgetId)}`, {}), {
+/** FR-07: only the amount and the alert threshold can change (not in a history year). */
+export function updateBudget({ userId, budgetId, amount, threshold, asOf }) {
+  return sendJson('PUT', buildUrl(`/api/budgets/${encodeURIComponent(budgetId)}`, { as_of: asOf }), {
     user_id: userId,
     budget_amount: String(amount),
     alert_threshold: String(threshold),
   });
+}
+
+/** Removes a budget the user no longer wants (not in a history year). */
+export function deleteBudget({ userId, budgetId, asOf }) {
+  return requestJson(buildUrl(`/api/budgets/${encodeURIComponent(budgetId)}`, {
+    user_id: userId, as_of: asOf,
+  }), { method: 'DELETE' });
 }

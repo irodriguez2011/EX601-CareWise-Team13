@@ -97,7 +97,7 @@ alerts = InMemoryAlertRepository()
 app = FastAPI(title="CareWise API")
 app.add_middleware(  # lets a React dev server (Vite) call this API later
     CORSMiddleware, allow_origins=["http://localhost:5173"],
-    allow_methods=["GET", "POST", "PUT"],                    # POST/PUT: budget setup
+    allow_methods=["GET", "POST", "PUT", "DELETE"],          # POST/PUT/DELETE: budget setup
     allow_headers=["*"],
 )
 configure_logging()
@@ -219,8 +219,15 @@ def create_budget(body: NewBudget, as_of: date | None = None):
 
 
 @app.put("/api/budgets/{budget_id}")
-def update_budget(budget_id: str, body: BudgetChange):
-    """FR-07: change a budget's amount and alert threshold."""
+def update_budget(budget_id: str, body: BudgetChange, as_of: date | None = None):
+    """FR-07: change a budget's amount and alert threshold (not in a history year)."""
     _require_budget_writes()
-    return _run_budget_call(lambda: _budget_controller().update_budget(
+    return _run_budget_call(lambda: _budget_controller(as_of).update_budget(
         body.user_id, budget_id, body.budget_amount, body.alert_threshold))
+
+
+@app.delete("/api/budgets/{budget_id}")
+def delete_budget(budget_id: str, user_id: str, as_of: date | None = None):
+    """Remove a category budget the user no longer wants (not in a history year)."""
+    _require_budget_writes()
+    return _run_budget_call(lambda: _budget_controller(as_of).delete_budget(user_id, budget_id))

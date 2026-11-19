@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchAccounts, fetchDashboard } from '../api/dashboardApi';
-import { budgetSetupHref, productsHref } from '../routes';
+import { budgetSetupHref, dashboardHref, productsHref, replaceUrl } from '../routes';
 import { friendlyMessage } from '../utils/errorLog';
 import AccountSelector from './AccountSelector';
 import BalanceBars from './BalanceBars';
@@ -15,7 +15,9 @@ const DEFAULT_API = { fetchAccounts, fetchDashboard };
 
 // Dashboard (view, Screen 1): everything for the slice is on this one page (lim_a1_v3 rule).
 // Owns selectedYear and balanceType; every number comes from the backend.
-export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API }) {
+export default function Dashboard({
+  userId, asOf, search = '', api = DEFAULT_API, navigate = replaceUrl,
+}) {
   const [accounts, setAccounts] = useState([]);
   const [accountId, setAccountId] = useState(null);
   // ?account_id= (e.g. back from Budget setup) picks the account, once the user's account
@@ -72,13 +74,14 @@ export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API
     setYear(null);
     setCurrentYear(null);
     setData(null);
-  }, []);
+    navigate(dashboardHref({ accountId: id }, search));   // a reload keeps this account
+  }, [navigate, search]);
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
   return (
     <div className="app">
-      <Sidebar active="dashboard" search={search} />
+      <Sidebar active="dashboard" search={search} accountId={accountId} />
       <main className="dashboard">
         <header className="dashboard__header">
           <div>
@@ -111,9 +114,14 @@ export default function Dashboard({ userId, asOf, search = '', api = DEFAULT_API
                   balanceType={balanceType} onChangeType={setBalanceType} />
                 <BudgetList budgets={data.budgets} planYear={data.plan_year}
                   setupHref={budgetSetupHref({ userId, accountId, year: data.plan_year }, search)}
-                  editHref={(b) => budgetSetupHref(
-                    { userId, accountId, year: data.plan_year, budgetId: b.budget_id }, search)}
+                  editHref={data.plan_year === currentYear   // history years are read-only
+                    ? (b) => budgetSetupHref(
+                      { userId, accountId, year: data.plan_year, budgetId: b.budget_id }, search)
+                    : null}
                   productsHref={balanceType === 'remaining' && data.plan_year === currentYear
+                    ? (b) => productsHref({ userId, accountId, budgetId: b.budget_id }, search)
+                    : null}
+                  categoryHref={data.plan_year === currentYear
                     ? (b) => productsHref({ userId, accountId, budgetId: b.budget_id }, search)
                     : null} />
               </div>

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import BudgetSetupPage from '../src/components/BudgetSetupPage';
 import { ApiError } from '../src/api/dashboardApi';
@@ -80,7 +80,7 @@ describe('Budget setup page (Screen 2)', () => {
     expect(within(next).queryByRole('option', { name: 'Dental' })).not.toBeInTheDocument();
   });
 
-  it('shows the backend rule when a create is rejected (422) and keeps the form', async () => {
+  it('shows the backend rule next to its field when a create is rejected (422) and keeps the form', async () => {
     const user = userEvent.setup();
     vi.spyOn(console, 'error').mockImplementation(() => {});
     const api = makeApi({
@@ -88,9 +88,10 @@ describe('Budget setup page (Screen 2)', () => {
     });
     open(api, `?user_id=${USER_ID}&account_id=FSA001&year=2025`);
     const form = await screen.findByRole('region', { name: 'New budget' });
-    await user.type(within(form).getByLabelText('Budget amount ($)'), '0');
+    await user.type(within(form).getByLabelText('Budget amount ($)'), '150');
     await user.click(within(form).getByRole('button', { name: 'Create budget' }));
-    expect(await screen.findByRole('alert')).toHaveTextContent('budget amount must be greater than $0');
+    expect(await within(form).findByText('Budget amount must be greater than $0.')).toBeInTheDocument();
+    expect(within(form).getByLabelText('Budget amount ($)')).toHaveAttribute('aria-invalid', 'true');
     expect(within(form).getByRole('button', { name: 'Create budget' })).toBeEnabled();
     vi.restoreAllMocks();
   });
@@ -109,7 +110,7 @@ describe('Budget setup page (Screen 2)', () => {
     await user.type(amount, '500');
     await user.click(within(form).getByRole('button', { name: 'Save changes' }));
     expect(api.updateBudget).toHaveBeenCalledWith({
-      userId: USER_ID, budgetId: 'b-fsa001-dental', amount: '500', threshold: '75' });
+      userId: USER_ID, budgetId: 'b-fsa001-dental', amount: '500', threshold: '75', asOf: AS_OF });
     expect(await screen.findByText('Updated the Dental budget: $500, alert at 75%.')).toBeInTheDocument();
     expect(api.fetchBudgetSetup).toHaveBeenCalledTimes(2);   // reloaded after saving
   });
@@ -176,5 +177,109 @@ describe('Budget setup page (Screen 2)', () => {
     open(makeApi());
     await waitFor(() => expect(screen.getByRole('link', { name: /Budget setup/ }))
       .toHaveAttribute('aria-current', 'page'));
+  });
+});
+
+// Error messages on the budget form: checked before sending, shown in red next to the field,
+// in plain words (never "Input should be a valid decimal").
+describe('Budget setup form errors', () => {
+  it('an empty amount and threshold are caught before anything is sent', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    open(api);
+    await user.click(await screen.findByRole('button', { name: 'Edit Dental budget' }));
+    const form = screen.getByRole('region', { name: 'Edit Dental budget' });
+    await user.clear(within(form).getByLabelText('Budget amount ($)'));
+    await user.clear(within(form).getByLabelText(/Alert threshold/));
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+
+    expect(api.updateBudget).not.toHaveBeenCalled();
+    expect(within(form).getByText('Enter a budget amount.')).toHaveClass('setup__field-error');
+    expect(within(form).getByText('Enter an alert threshold.')).toHaveClass('setup__field-error');
+    expect(within(form).getByLabelText('Budget amount ($)')).toHaveAttribute('aria-invalid', 'true');
+    expect(within(form).getByLabelText('Budget amount ($)')).toHaveFocus();
+    expect(form).not.toHaveTextContent(/valid decimal/i);
+  });
+
+  it('a $0 amount gets a plain message and is not sent', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    open(api, `?user_id=${USER_ID}&account_id=FSA001&year=2025`);
+    const form = await screen.findByRole('region', { name: 'New budget' });
+    await user.type(within(form).getByLabelText('Budget amount ($)'), '0');
+    await user.click(within(form).getByRole('button', { name: 'Create budget' }));
+    expect(api.createBudget).not.toHaveBeenCalled();
+    expect(within(form).getByText(/must be more than \$0/)).toBeInTheDocument();
+  });
+
+  it('a threshold outside 1-100 is caught', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    open(api);
+    await user.click(await screen.findByRole('button', { name: 'Edit Dental budget' }));
+    const form = screen.getByRole('region', { name: 'Edit Dental budget' });
+    const threshold = within(form).getByLabelText(/Alert threshold/);
+    await user.clear(threshold);
+    await user.type(threshold, '150');
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    expect(api.updateBudget).not.toHaveBeenCalled();
+    expect(within(form).getByText('The alert threshold must be between 1% and 100%.')).toBeInTheDocument();
+  });
+
+  it("typing in a field clears that field's message", async () => {
+    const user = userEvent.setup();
+    open(makeApi());
+    await user.click(await screen.findByRole('button', { name: 'Edit Dental budget' }));
+    const form = screen.getByRole('region', { name: 'Edit Dental budget' });
+    const amount = within(form).getByLabelText('Budget amount ($)');
+    await user.clear(amount);
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    expect(within(form).getByText('Enter a budget amount.')).toBeInTheDocument();
+    await user.type(amount, '5');
+    expect(within(form).queryByText('Enter a budget amount.')).not.toBeInTheDocument();
+    expect(amount).not.toHaveAttribute('aria-invalid');
+  });
+
+  it("rewords FastAPI's field errors if they still come back", async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    const api = makeApi({
+      updateBudget: vi.fn(() => Promise.reject(new ApiError(422,
+        'budget amount: Input should be a valid decimal; alert threshold: Input should be a valid decimal'))),
+    });
+    open(api);
+    await user.click(await screen.findByRole('button', { name: 'Edit Dental budget' }));
+    const form = screen.getByRole('region', { name: 'Edit Dental budget' });
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    expect(await within(form).findByText('Enter a budget amount.')).toBeInTheDocument();
+    expect(within(form).getByText('Enter an alert threshold.')).toBeInTheDocument();
+    expect(form).not.toHaveTextContent(/valid decimal/i);
+    vi.restoreAllMocks();
+  });
+
+  it('an end date before the start date is caught for a new budget', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    open(api, `?user_id=${USER_ID}&account_id=FSA001&year=2025`);
+    const form = await screen.findByRole('region', { name: 'New budget' });
+    await user.type(within(form).getByLabelText('Budget amount ($)'), '100');
+    fireEvent.change(within(form).getByLabelText('Start'), { target: { value: '2025-06-01' } });
+    fireEvent.change(within(form).getByLabelText('End'), { target: { value: '2025-02-01' } });
+    await user.click(within(form).getByRole('button', { name: 'Create budget' }));
+    expect(api.createBudget).not.toHaveBeenCalled();
+    expect(within(form).getByText('The end date must be on or after the start date.')).toBeInTheDocument();
+  });
+
+  it('a network failure shows a red form-level alert', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    open(makeApi({ updateBudget: vi.fn(() => Promise.reject(new ApiError(0, 'Network error'))) }));
+    await user.click(await screen.findByRole('button', { name: 'Edit Dental budget' }));
+    const form = screen.getByRole('region', { name: 'Edit Dental budget' });
+    await user.click(within(form).getByRole('button', { name: 'Save changes' }));
+    const alert = await within(form).findByRole('alert');
+    expect(alert).toHaveClass('setup__error');
+    expect(alert).toHaveTextContent("Can't reach the CareWise server.");
+    vi.restoreAllMocks();
   });
 });

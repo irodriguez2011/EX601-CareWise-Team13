@@ -139,6 +139,8 @@ class ProductPageController:
                 "amount": _money(budget.budget_amount),
                 "spent": _money(spent),
                 "remaining": _money(budget.calculate_remaining(spent)),
+                "exceeded": budget.is_exceeded(spent),
+                "over_by": _money(budget.over_budget_amount(spent)),
                 "planned": _money(budget.calculate_total_planned()),
                 "left_after_plan": _money(left),
             },

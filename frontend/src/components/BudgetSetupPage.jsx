@@ -1,20 +1,23 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createBudget, fetchBudgetSetup, updateBudget } from '../api/budgetApi';
+import { createBudget, deleteBudget, fetchBudgetSetup, updateBudget } from '../api/budgetApi';
 import { fetchAccounts } from '../api/dashboardApi';
-import { dashboardHref } from '../routes';
+import { budgetSetupHref, dashboardHref, replaceUrl } from '../routes';
+import { serverFieldErrors, validateBudgetForm } from '../utils/budgetValidation';
 import { friendlyMessage } from '../utils/errorLog';
-import { colorFor, formatMoney, percentOf } from '../utils/format';
+import { colorFor, formatLeft, formatMoney, overBudgetText, percentOf } from '../utils/format';
 import AccountSelector from './AccountSelector';
 import Sidebar from './Sidebar';
 
-const DEFAULT_API = { fetchAccounts, fetchBudgetSetup, createBudget, updateBudget };
+const DEFAULT_API = { fetchAccounts, fetchBudgetSetup, createBudget, updateBudget, deleteBudget };
 
 // Budget setup (Screen 2, budget slice): create a category budget for a plan year, or
 // change one's amount and alert threshold. Opened from the dashboard with
 // ?user_id=&account_id=&year= (plus &budget_id= from a budget's "Edit" link, which opens
 // that budget for editing), or from the sidebar (then the first account is used).
 // Every rule and every number (spent, remaining, threshold amount) comes from the backend.
-export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAULT_API }) {
+export default function BudgetSetupPage({
+  userId, asOf, search = '', api = DEFAULT_API, navigate = replaceUrl,
+}) {
   const params = new URLSearchParams(search);
   const [accounts, setAccounts] = useState([]);
   const [accountId, setAccountId] = useState(params.get('account_id'));
@@ -52,7 +55,7 @@ export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAU
         setSetup(d);
         if (pendingEditId.current) {
           const wanted = d.budgets.find((b) => b.budget_id === pendingEditId.current);
-          if (wanted) setEditing(wanted);
+          if (wanted && d.plan_year.editable !== false) setEditing(wanted);   // history: read-only
           pendingEditId.current = null;
         }
       })
@@ -68,7 +71,8 @@ export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAU
     setSetup(null);
     setEditing(null);
     setSavedMessage(null);
-  }, []);
+    navigate(budgetSetupHref({ userId, accountId: id }, search));   // a reload keeps this account
+  }, [navigate, search, userId]);
 
   const selectYear = useCallback((value) => {
     setYear(Number(value));
@@ -79,7 +83,7 @@ export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAU
   const save = useCallback(async (values) => {
     const saved = editing
       ? await api.updateBudget({ userId, budgetId: editing.budget_id,
-        amount: values.amount, threshold: values.threshold })
+        amount: values.amount, threshold: values.threshold, asOf })
       : await api.createBudget({ userId, accountId, year: setup.plan_year.year,
         categoryId: values.categoryId, amount: values.amount, threshold: values.threshold,
         startDate: values.startDate, endDate: values.endDate, asOf });
@@ -89,12 +93,20 @@ export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAU
     setReload((n) => n + 1);
   }, [api, userId, accountId, setup, editing, asOf]);
 
+  const remove = useCallback(async (budget) => {
+    await api.deleteBudget({ userId, budgetId: budget.budget_id, asOf });
+    setSavedMessage(`Removed the ${budget.category} budget. Its spending now shows as "Not budgeted".`);
+    setEditing(null);
+    setReload((n) => n + 1);
+  }, [api, userId, asOf]);
+
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
+  const locked = setup?.plan_year.editable === false;   // a history year: read-only
   const backHref = dashboardHref({ accountId }, search);
 
   return (
     <div className="app">
-      <Sidebar active="budget-setup" search={search} />
+      <Sidebar active="budget-setup" search={search} accountId={accountId} />
       <main className="dashboard">
         <header className="dashboard__header">
           <div>
@@ -125,10 +137,11 @@ export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAU
 
         {setup && !error && (
           <div className="panels">
-            <BudgetTable setup={setup} editingId={editing?.budget_id}
+            <BudgetTable setup={setup} editingId={editing?.budget_id} locked={locked}
               onEdit={(b) => { setEditing(b); setSavedMessage(null); }} />
             <BudgetForm key={`${setup.plan_year.plan_year_id}-${editing?.budget_id ?? 'new'}-${reload}`}
-              setup={setup} editing={editing} onSave={save} onCancel={() => setEditing(null)} />
+              setup={setup} editing={locked ? null : editing} locked={locked} onSave={save} onRemove={remove}
+              onCancel={() => setEditing(null)} />
           </div>
         )}
 
@@ -138,13 +151,18 @@ export default function BudgetSetupPage({ userId, asOf, search = '', api = DEFAU
   );
 }
 
-function BudgetTable({ setup, editingId, onEdit }) {
+function BudgetTable({ setup, editingId, locked, onEdit }) {
   const { budgets, plan_year: planYear } = setup;
   return (
     <section className="panel" aria-label="Budgets for this plan year">
       <h2 className="panel__title">
         Budgets <span className="muted">{planYear.year} · {planYear.start_date} to {planYear.end_date}</span>
       </h2>
+      {locked && budgets.length > 0 && (
+        <p className="setup__locked" role="note">
+          🔒 {planYear.year} is a history year. Its budgets can&apos;t be added, edited or removed.
+        </p>
+      )}
       {budgets.length === 0 ? (
         <p className="empty">No category budgets for this plan year yet.</p>
       ) : (
@@ -158,7 +176,10 @@ function BudgetTable({ setup, editingId, onEdit }) {
                   {b.category}
                 </span>
                 <span className="budgets__nums">
-                  {formatMoney(b.spent)} of {formatMoney(b.amount)} · {formatMoney(b.remaining)} left
+                  {formatMoney(b.spent)} of {formatMoney(b.amount)} ·{' '}
+                  <span className={b.exceeded ? 'budgets__left is-over' : 'budgets__left'}>
+                    {formatLeft(b.remaining)} left
+                  </span>
                 </span>
               </div>
               <div className="track track--budget">
@@ -170,11 +191,13 @@ function BudgetTable({ setup, editingId, onEdit }) {
               <div className="setup__row-foot">
                 <span className="muted">
                   Alert at {b.alert_threshold}% ({formatMoney(b.threshold_amount)})
-                  {b.exceeded && <strong className="budgets__alert"> · Budget exceeded</strong>}
+                  {b.exceeded && <strong className="budgets__alert"> · {overBudgetText(b).replace('⚠ ', '')}</strong>}
                   {!b.exceeded && b.threshold_reached
                     && <strong className="budgets__alert"> · Threshold reached</strong>}
                 </span>
                 <button type="button" className="setup__edit" onClick={() => onEdit(b)}
+                  disabled={locked}
+                  title={locked ? "History year budgets can't be edited" : undefined}
                   aria-label={`Edit ${b.category} budget`}>Edit</button>
               </div>
             </li>
@@ -185,7 +208,7 @@ function BudgetTable({ setup, editingId, onEdit }) {
   );
 }
 
-function BudgetForm({ setup, editing, onSave, onCancel }) {
+function BudgetForm({ setup, editing, locked, onSave, onRemove, onCancel }) {
   const { plan_year: planYear } = setup;
   const used = new Set(setup.budgets.map((b) => b.category_id));
   const open = setup.categories.filter((c) => !used.has(c.category_id));
@@ -196,8 +219,22 @@ function BudgetForm({ setup, editing, onSave, onCancel }) {
   const [threshold, setThreshold] = useState(editing ? String(editing.alert_threshold) : '75');
   const [startDate, setStartDate] = useState(planYear.start_date);
   const [endDate, setEndDate] = useState(planYear.end_date);
-  const [formError, setFormError] = useState(null);
+  const [errors, setErrors] = useState({});       // field -> message (amount, threshold, dates, form)
   const [saving, setSaving] = useState(false);
+  const [confirmingRemove, setConfirmingRemove] = useState(false);
+  const formRef = useRef(null);
+
+  if (locked) {
+    return (
+      <section className="panel" aria-label="New budget">
+        <h2 className="panel__title">New budget</h2>
+        <p className="setup__locked" role="note">
+          🔒 The {planYear.year} plan year has ended, so no new budgets can be added to it.
+          Switch to the current plan year to set one up.
+        </p>
+      </section>
+    );
+  }
 
   if (!editing && open.length === 0) {
     return (
@@ -208,22 +245,66 @@ function BudgetForm({ setup, editing, onSave, onCancel }) {
     );
   }
 
+  // Typing in a field clears that field's message (and a leftover form-level one).
+  const change = (field, setter) => (event) => {
+    setter(event.target.value);
+    setErrors((current) => {
+      if (!current[field] && !current.form) return current;
+      const { [field]: _field, form: _form, ...rest } = current;
+      return rest;
+    });
+  };
+
+  const showErrors = (found) => {
+    setErrors(found);
+    // Move focus to the first field with a problem so it is seen (and read out).
+    const first = ['amount', 'threshold', 'dates'].find((f) => found[f]);
+    if (first) formRef.current?.querySelector(`[data-field="${first}"]`)?.focus();
+  };
+
   const submit = async (event) => {
     event.preventDefault();
+    const found = validateBudgetForm({ amount, threshold, startDate, endDate, planYear, isNew: !editing });
+    if (Object.keys(found).length) {
+      showErrors(found);
+      return;
+    }
     setSaving(true);
-    setFormError(null);
+    setErrors({});
     try {
-      await onSave({ categoryId, amount, threshold, startDate, endDate });
+      await onSave({ categoryId, amount: amount.trim(), threshold: threshold.trim(), startDate, endDate });
     } catch (e) {
-      setFormError(e.status === 422 ? e.message : friendlyMessage(e));
+      showErrors(e.status === 422 ? serverFieldErrors(e.message) : { form: friendlyMessage(e) });
       setSaving(false);
     }
   };
 
+  const confirmRemove = async () => {
+    setSaving(true);
+    setErrors({});
+    try {
+      await onRemove(editing);
+    } catch (e) {
+      setErrors(e.status === 422 ? serverFieldErrors(e.message) : { form: friendlyMessage(e) });
+      setConfirmingRemove(false);
+      setSaving(false);
+    }
+  };
+
+  const fieldProps = (field) => ({
+    'data-field': field,
+    'aria-invalid': errors[field] ? true : undefined,
+    'aria-describedby': errors[field] ? `budget-${field}-error` : undefined,
+    className: errors[field] ? 'is-invalid' : undefined,
+  });
+  const fieldError = (field) => errors[field] && (
+    <span className="setup__field-error" id={`budget-${field}-error`}>{errors[field]}</span>
+  );
+
   return (
     <section className="panel" aria-label={editing ? `Edit ${editing.category} budget` : 'New budget'}>
       <h2 className="panel__title">{editing ? `Edit ${editing.category} budget` : 'New budget'}</h2>
-      <form className="setup__form" onSubmit={submit} noValidate>
+      <form className="setup__form" onSubmit={submit} noValidate ref={formRef}>
         {!editing && (
           <label>
             <span>Category</span>
@@ -232,38 +313,73 @@ function BudgetForm({ setup, editing, onSave, onCancel }) {
             </select>
           </label>
         )}
-        <label>
-          <span>Budget amount ($)</span>
-          <input type="number" inputMode="decimal" min="0.01" step="0.01" required
-            value={amount} onChange={(e) => setAmount(e.target.value)} />
-        </label>
-        <label>
-          <span>Alert threshold (%)</span>
-          <input type="number" inputMode="numeric" min="1" max="100" step="1" required
-            value={threshold} onChange={(e) => setThreshold(e.target.value)} />
-          <small className="muted">Whole percent: 75 alerts you when 75% of the budget is spent.</small>
-        </label>
+        <div className="setup__field">
+          <label>
+            <span>Budget amount ($)</span>
+            <input type="number" inputMode="decimal" min="0.01" step="0.01" required
+              value={amount} onChange={change('amount', setAmount)} {...fieldProps('amount')} />
+          </label>
+          {fieldError('amount')}
+        </div>
+        <div className="setup__field">
+          <label>
+            <span>Alert threshold (%)</span>
+            <input type="number" inputMode="numeric" min="1" max="100" step="1" required
+              value={threshold} onChange={change('threshold', setThreshold)} {...fieldProps('threshold')} />
+          </label>
+          {fieldError('threshold') || (
+            <small className="muted">Whole percent: 75 alerts you when 75% of the budget is spent.</small>
+          )}
+        </div>
         {!editing && (
-          <div className="setup__dates">
-            <label>
-              <span>Start</span>
-              <input type="date" min={planYear.start_date} max={planYear.end_date}
-                value={startDate} onChange={(e) => setStartDate(e.target.value)} />
-            </label>
-            <label>
-              <span>End</span>
-              <input type="date" min={planYear.start_date} max={planYear.end_date}
-                value={endDate} onChange={(e) => setEndDate(e.target.value)} />
-            </label>
+          <div className="setup__dates-group">
+            <div className="setup__dates">
+              <label>
+                <span>Start</span>
+                <input type="date" min={planYear.start_date} max={planYear.end_date}
+                  value={startDate} onChange={change('dates', setStartDate)} {...fieldProps('dates')} />
+              </label>
+              <label>
+                <span>End</span>
+                <input type="date" min={planYear.start_date} max={planYear.end_date}
+                  value={endDate} onChange={change('dates', setEndDate)}
+                  aria-invalid={errors.dates ? true : undefined}
+                  aria-describedby={errors.dates ? 'budget-dates-error' : undefined}
+                  className={errors.dates ? 'is-invalid' : undefined} />
+              </label>
+            </div>
+            {fieldError('dates')}
           </div>
         )}
-        {formError && <p className="setup__error" role="alert">{formError}</p>}
-        <div className="setup__actions">
-          <button type="submit" className="setup__save" disabled={saving}>
-            {saving ? 'Saving…' : editing ? 'Save changes' : 'Create budget'}
-          </button>
-          {editing && <button type="button" className="setup__cancel" onClick={onCancel}>Cancel</button>}
-        </div>
+        {errors.form && <p className="setup__error" role="alert">{errors.form}</p>}
+        {confirmingRemove ? (
+          <div className="setup__confirm" role="group" aria-label={`Remove the ${editing.category} budget?`}>
+            <p>
+              Remove the {editing.category} budget for {planYear.year}? Its spending stays on the
+              dashboard as &quot;Not budgeted&quot;.
+            </p>
+            <div className="setup__actions">
+              <button type="button" className="setup__remove setup__remove--confirm"
+                onClick={confirmRemove} disabled={saving}>
+                {saving ? 'Removing…' : 'Yes, remove'}
+              </button>
+              <button type="button" className="setup__cancel" onClick={() => setConfirmingRemove(false)}
+                disabled={saving}>Keep budget</button>
+            </div>
+          </div>
+        ) : (
+          <div className="setup__actions">
+            <button type="submit" className="setup__save" disabled={saving}>
+              {saving ? 'Saving…' : editing ? 'Save changes' : 'Create budget'}
+            </button>
+            {editing && <button type="button" className="setup__cancel" onClick={onCancel}>Cancel</button>}
+            {editing && onRemove && (
+              <button type="button" className="setup__remove" onClick={() => setConfirmingRemove(true)}>
+                Remove budget
+              </button>
+            )}
+          </div>
+        )}
       </form>
     </section>
   );

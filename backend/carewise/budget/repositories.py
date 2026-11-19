@@ -39,6 +39,9 @@ class InMemoryBudgetRepository(BudgetRepository):
         self._rows[budget.budget_id] = copy.deepcopy(budget)
         return budget
 
+    def delete(self, budget_id):
+        return self._rows.pop(budget_id, None) is not None
+
     def all(self) -> list[CategoryBudget]:
         return list(self._rows.values())
 

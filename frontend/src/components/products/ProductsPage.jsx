@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { addPlannedPurchase, fetchMyBudgets, fetchProductsPage } from '../../api/productsApi';
-import { ROUTES, buildHref } from '../../routes';
+import { ROUTES, buildHref, dashboardHref, replaceUrl } from '../../routes';
 import { friendlyMessage } from '../../utils/errorLog';
 import Sidebar from '../Sidebar';
 import BudgetPicker from './BudgetPicker';
@@ -10,11 +10,6 @@ import ProductCard from './ProductCard';
 import './products.css';
 
 const DEFAULT_API = { fetchMyBudgets, fetchProductsPage, addPlannedPurchase };
-
-/** Keeps the chosen budget in the address bar, so a reload or a shared link reopens it. */
-function replaceUrl(href) {
-  window.history.replaceState(null, '', href);
-}
 
 /** Page-specific wording; network and other errors use the shared friendly text. */
 export function productsMessage(error) {
@@ -28,7 +23,8 @@ export function productsMessage(error) {
 
 // Products (Screen 3, MVP: FR-11, FR-14, FR-15; ADR-0003). Every view is for one budget.
 // - Opened with ?account_id=…&budget_id=… (e.g. from a budget link): shows that budget.
-// - Opened from the menu (no budget in the URL): shows the user's first budget.
+// - Opened from the menu (no budget in the URL): shows the first budget of the account in
+//   the URL (the one the previous page had selected), else the user's first budget.
 // The budget picker switches between the user's budgets. Every number comes from the backend.
 export default function ProductsPage({
   userId, asOf, search = '', api = DEFAULT_API, navigate = replaceUrl,
@@ -57,7 +53,8 @@ export default function ProductsPage({
         setBudgets(list);
         setSelected((current) => {
           if (current || list.length === 0) return current;
-          const first = list[0];
+          const wantedAccount = new URLSearchParams(search).get('account_id');
+          const first = list.find((b) => b.account_id === wantedAccount) ?? list[0];
           navigate(buildHref(ROUTES.products,
             { account_id: first.account_id, budget_id: first.budget_id }, search));
           return { accountId: first.account_id, budgetId: first.budget_id };
@@ -120,7 +117,7 @@ export default function ProductsPage({
 
   return (
     <div className="app">
-      <Sidebar active="products" search={search} />
+      <Sidebar active="products" search={search} accountId={selected?.accountId ?? null} />
       <main className="dashboard products">
         <header className="dashboard__header">
           <div>
@@ -153,7 +150,8 @@ export default function ProductsPage({
 
         {data && !error && (
           <>
-            <BudgetSummary budget={data.budget} backHref={buildHref(ROUTES.dashboard, {}, search)} />
+            <BudgetSummary budget={data.budget}
+              backHref={dashboardHref({ accountId: data.account.account_id }, search)} />
             <div className="products-layout">
               <section className="panel" aria-label="Eligible products">
                 <h2 className="panel__title">
