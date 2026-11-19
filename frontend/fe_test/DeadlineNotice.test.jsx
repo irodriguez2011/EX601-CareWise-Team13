@@ -11,8 +11,8 @@ describe('DeadlineNotice (FR-03, FR-04)', () => {
   });
 
   it('shows the grace-period deadline the backend chose', () => {
-    render(<DeadlineNotice message="$1,500 will expire in 75 days on Mar 31, 2027." />);
-    expect(screen.getByRole('alert')).toHaveTextContent('on Mar 31, 2027.');
+    render(<DeadlineNotice message="$1,500 will expire on Mar 31, 2027 after 75 days grace period ends." />);
+    expect(screen.getByRole('alert')).toHaveTextContent('$1,500 will expire on Mar 31, 2027 after 75 days grace period ends.');
   });
 
   it('renders nothing when there is no active notice (e.g. after the final deadline)', () => {
@@ -24,5 +24,12 @@ describe('DeadlineNotice (FR-03, FR-04)', () => {
   it('handles "today" and messages without a second sentence', () => {
     expect(splitNotice('$20 will expire today on Dec 31, 2026.')).toEqual(['$20 will expire today', 'on Dec 31, 2026.']);
     expect(splitNotice('Funds expire soon')).toEqual(['Funds expire soon', '']);
+  });
+
+  it('grace period: the date is in bold, then "after N days grace period ends."', () => {
+    expect(splitNotice('$600 will expire on Mar 31, 2027 after 80 days grace period ends.'))
+      .toEqual(['$600 will expire on Mar 31, 2027', 'after 80 days grace period ends.']);
+    expect(splitNotice('$600 will expire today on Mar 31, 2027 when the grace period ends.'))
+      .toEqual(['$600 will expire today on Mar 31, 2027', 'when the grace period ends.']);
   });
 });

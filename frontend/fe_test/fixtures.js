@@ -48,7 +48,7 @@ export const FSA002_GRACE = {
   balance: { total: 2500, spent: 1000, remaining: 1500 },
   balance_type: 'spent',
   grace_balance: null,
-  deadline_notice: '$1,500 will expire in 75 days on Mar 31, 2027.',
+  deadline_notice: '$1,500 will expire on Mar 31, 2027 after 75 days grace period ends.',
   budgets: [],
   history: [{ year: 2025, total: 1500, spent: 500, remaining: 1000 }],
 };

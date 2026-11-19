@@ -1,4 +1,4 @@
-import { colorFor, formatLeft, formatMoney, overBudgetText, percentOf } from '../utils/format';
+import { DONUT_TYPES, colorFor, formatLeft, formatMoney, overBudgetText, percentOf } from '../utils/format';
 
 // Shopping bag (the "Eligible Products" link); decorative, the link carries the name.
 function ShoppingBagIcon() {
@@ -18,13 +18,26 @@ function ShoppingBagIcon() {
 // budget with money left gets an "Eligible Products" link to the Products page for it.
 // categoryHref follows the same rule as productsHref (Remaining view, current plan year):
 // then the name of each budget with money left also links to its Products page.
+// balanceType / onChangeType: a small Spent | Remaining switch under the title. It is the same
+// setting as the donut tabs (Dashboard owns it), so switching either one switches both.
 export default function BudgetList({
-  budgets, planYear, setupHref, editHref, productsHref, categoryHref,
+  budgets, planYear, setupHref, editHref, productsHref, categoryHref, balanceType, onChangeType,
 }) {
   const rows = [...(budgets ?? [])].sort((a, b) => b.spent - a.spent);
   return (
     <section className="panel" aria-label="Category budgets">
       <h2 className="panel__title">Category budgets <span className="muted">{planYear}</span></h2>
+      {onChangeType && (
+        <div className="view-switch" role="group" aria-label="Budget view">
+          {DONUT_TYPES.map((t) => (
+            <button key={t.value} type="button" aria-pressed={balanceType === t.value}
+              className={`view-switch__option ${balanceType === t.value ? 'active' : ''}`}
+              onClick={() => onChangeType(t.value)}>
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
       {rows.length === 0 ? (
         <p className="empty">No category budgets for this plan year.</p>
       ) : (

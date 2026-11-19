@@ -250,8 +250,8 @@ def test_T13_to_T17_alert_window_without_grace(today, expected):
 
 
 @pytest.mark.parametrize("today, expected", [  # T18-T20 = B21-B23, grace 2027-01-01..03-31
-    (date(2027, 3, 30), "$500 will expire in 1 day on Mar 31, 2027."),
-    (date(2027, 3, 31), "$500 will expire today on Mar 31, 2027."),
+    (date(2027, 3, 30), "$500 will expire on Mar 31, 2027 after 1 day grace period ends."),
+    (date(2027, 3, 31), "$500 will expire today on Mar 31, 2027 when the grace period ends."),
     (date(2027, 4, 1), None),
 ])
 def test_T18_to_T20_alert_window_with_grace(today, expected):
@@ -428,9 +428,9 @@ def grace_world(today, spent_2026="7000.00"):
 
 
 @pytest.mark.parametrize("today, expected", [
-    (date(2027, 1, 15), "$500 will expire in 75 days on Mar 31, 2027."),
-    (date(2027, 3, 30), "$500 will expire in 1 day on Mar 31, 2027."),
-    (date(2027, 3, 31), "$500 will expire today on Mar 31, 2027."),
+    (date(2027, 1, 15), "$500 will expire on Mar 31, 2027 after 75 days grace period ends."),
+    (date(2027, 3, 30), "$500 will expire on Mar 31, 2027 after 1 day grace period ends."),
+    (date(2027, 3, 31), "$500 will expire today on Mar 31, 2027 when the grace period ends."),
 ])
 def test_D1_grace_notice_is_shown_when_next_plan_year_exists(today, expected):
     _, view = grace_world(today)
@@ -474,4 +474,4 @@ def test_G4_deadline_notice_only_call_keeps_the_grace_alert():
     ctrl, view = grace_world(date(2027, 1, 15))
     view.notice = None
     ctrl.view_deadline_notice("uid001", "acc-1")
-    assert view.notice.build_message() == "$500 will expire in 75 days on Mar 31, 2027."
+    assert view.notice.build_message() == "$500 will expire on Mar 31, 2027 after 75 days grace period ends."

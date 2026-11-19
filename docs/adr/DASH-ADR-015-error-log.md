@@ -16,7 +16,7 @@ Neither Checkpoint 1 nor `lim_a1_v3.pdf` mentions error logging or monitoring. B
 * **Backend** (`backend/carewise/presentation/api.py`): logger `carewise.api` writes to `logs/api.log` (folder set by `CAREWISE_LOG_DIR`), rotated at 1 MB with 3 old copies. Exception handlers log every 4xx (WARNING) and every unexpected error (ERROR, with traceback), then reply exactly as FastAPI would; an unexpected error replies `500 {"detail": "Internal server error"}`. Successful replies are not logged. `logs/` is git-ignored.
 
 ## Context: the user's reason
-"do we have a error log tracking, like if site not fetching data or if reach 404 error, will it be track?" Chose "Frontend + backend log file".
+"Error log tracking,  if site not fetching data or if reach 404 error, it track via "Frontend and backend log file".
 
 ## Consequences (an assessment, not the user's words)
 **Benefits**
