@@ -121,7 +121,7 @@ export default function Dashboard({
                   productsHref={balanceType === 'remaining' && data.plan_year === currentYear
                     ? (b) => productsHref({ userId, accountId, budgetId: b.budget_id }, search)
                     : null}
-                  categoryHref={data.plan_year === currentYear
+                  categoryHref={balanceType === 'remaining' && data.plan_year === currentYear
                     ? (b) => productsHref({ userId, accountId, budgetId: b.budget_id }, search)
                     : null} />
               </div>

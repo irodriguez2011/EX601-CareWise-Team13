@@ -77,7 +77,7 @@ describe('overspent budgets: $0 left plus an explicit alert', () => {
   });
 });
 
-describe('dashboard category names link to their products', () => {
+describe('dashboard category names link to their products (Remaining view only)', () => {
   function makeApi() {
     const pastWithBudgets = { ...FSA001_2025, budgets: FSA001_2026.budgets.map((b) => ({ ...b, budget_id: `${b.budget_id}-2025` })) };
     return {
@@ -86,19 +86,36 @@ describe('dashboard category names link to their products', () => {
     };
   }
 
-  it('on the Spent view of the current year, every category name opens its products', async () => {
+  it('on the Spent view, category names are plain text (no product links)', async () => {
     render(<Dashboard userId={USER_ID} search="?as_of=2026-10-16" api={makeApi()} navigate={vi.fn()} />);
+    await screen.findByTestId('budget-b-fsa001-dental');
+    expect(screen.getByRole('tab', { name: 'Spent' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.queryByRole('link', { name: 'Dental' })).not.toBeInTheDocument();
+  });
+
+  it('on the Remaining view of the current year, names with money left open their products', async () => {
+    render(<Dashboard userId={USER_ID} search="?as_of=2026-10-16" api={makeApi()} navigate={vi.fn()} />);
+    await screen.findByTestId('budget-b-fsa001-dental');
+    await userEvent.click(screen.getByRole('tab', { name: 'Remaining' }));
     const dental = await screen.findByRole('link', { name: 'Dental' });
     expect(dental).toHaveAttribute('href',
       `/products?as_of=2026-10-16&user_id=${USER_ID}&account_id=FSA001&budget_id=b-fsa001-dental`);
-    expect(screen.getByRole('tab', { name: 'Spent' })).toHaveAttribute('aria-selected', 'true');
     const names = within(screen.getByRole('region', { name: 'Category budgets' })).getAllByRole('link')
       .filter((a) => a.classList.contains('budgets__name-link'));
-    expect(names).toHaveLength(FSA001_2026.budgets.length);   // exceeded ones too
+    expect(names).toHaveLength(FSA001_2026.budgets.filter((b) => b.remaining > 0).length);
   });
 
-  it('past plan years have no product links (Products plans the current year only)', async () => {
+  it('a budget with $0 left has no name link, same as the shopping icon', () => {
+    render(<BudgetList budgets={[OVERSPENT]} planYear={2026}
+      productsHref={() => '/products'} categoryHref={() => '/products'} />);
+    expect(screen.queryByRole('link', { name: 'Dental' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /Eligible Products/ })).not.toBeInTheDocument();
+  });
+
+  it('past plan years have no product links', async () => {
     render(<Dashboard userId={USER_ID} search="?as_of=2026-10-16" api={makeApi()} navigate={vi.fn()} />);
+    await screen.findByTestId('budget-b-fsa001-dental');
+    await userEvent.click(screen.getByRole('tab', { name: 'Remaining' }));
     await screen.findByRole('link', { name: 'Dental' });
     await userEvent.click(screen.getByRole('button', { name: '2025' }));
     await waitFor(() => expect(screen.getByTestId('balance-spent')).toHaveTextContent('$1,840'));
@@ -125,7 +142,7 @@ describe('the selected account follows the user across pages', () => {
   it('switching account on the dashboard updates the URL, the sidebar and every budget link', async () => {
     const navigate = vi.fn();
     render(<Dashboard userId={USER_ID} search={`?user_id=${USER_ID}`} api={dashboardApi()} navigate={navigate} />);
-    await screen.findByRole('link', { name: 'Dental' });
+    await screen.findByTestId('budget-b-fsa001-dental');
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Account' }), 'FSA002');
     expect(navigate).toHaveBeenCalledWith(`/?user_id=${USER_ID}&account_id=FSA002`);
     await waitFor(() => expect(screen.getByRole('link', { name: /Budget setup/ }))

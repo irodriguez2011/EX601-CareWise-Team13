@@ -189,3 +189,14 @@ describe('Budget setup category names link to their products', () => {
     expect(screen.queryByRole('link', { name: 'Dental' })).not.toBeInTheDocument();
   });
 });
+
+describe('Budget setup: no product link at $0 left', () => {
+  it('an overspent budget name is plain text', async () => {
+    const overspent = { ...OPEN_2026, budgets: OPEN_2026.budgets.map((b) => (b.budget_id === 'b-fsa001-dental'
+      ? { ...b, spent: 450, remaining: 0, exceeded: true, over_by: 50 } : b)) };
+    open(makeApi({ fetchBudgetSetup: vi.fn(() => Promise.resolve(overspent)) }));
+    await screen.findByTestId('setup-b-fsa001-dental');
+    expect(screen.queryByRole('link', { name: 'Dental' })).not.toBeInTheDocument();
+    expect(screen.getAllByRole('link').some((a) => a.classList.contains('budgets__name-link'))).toBe(true);
+  });
+});

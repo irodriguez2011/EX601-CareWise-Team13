@@ -175,7 +175,7 @@ function BudgetTable({ setup, editingId, locked, categoryHref, onEdit }) {
               <div className="budgets__head">
                 <span className="budgets__name">
                   <span className="swatch" style={{ background: colorFor(b.category) }} aria-hidden="true" />
-                  {categoryHref ? (
+                  {categoryHref && b.remaining > 0 ? (   // nothing to shop for at $0 left
                     <a className="budgets__name-link" href={categoryHref(b)}
                       title={`See eligible ${b.category.toLowerCase()} products`}>{b.category}</a>
                   ) : b.category}

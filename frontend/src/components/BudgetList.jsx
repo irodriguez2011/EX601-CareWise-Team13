@@ -16,8 +16,8 @@ function ShoppingBagIcon() {
 // Budget setup page (budget slice), which owns every change (FR-06, FR-07).
 // productsHref is given only while the donut shows Remaining for the current plan year; then a
 // budget with money left gets an "Eligible Products" link to the Products page for it.
-// categoryHref is given for the current plan year (either donut view): each category name
-// then links to its Products page, so every budget is one click from its products.
+// categoryHref follows the same rule as productsHref (Remaining view, current plan year):
+// then the name of each budget with money left also links to its Products page.
 export default function BudgetList({
   budgets, planYear, setupHref, editHref, productsHref, categoryHref,
 }) {
@@ -35,7 +35,7 @@ export default function BudgetList({
               <div className="budgets__head">
                 <span className="budgets__name">
                   <span className="swatch" style={{ background: colorFor(b.category) }} aria-hidden="true" />
-                  {categoryHref ? (
+                  {categoryHref && b.remaining > 0 ? (
                     <a className="budgets__name-link" href={categoryHref(b)}
                       title={`See eligible ${b.category.toLowerCase()} products`}>{b.category}</a>
                   ) : b.category}
