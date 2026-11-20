@@ -42,12 +42,14 @@ describe('SpendingPanel (dashboard spending: one chart at a time)', () => {
     expect(onChangeType).toHaveBeenCalledWith('remaining');
   });
 
-  it('month by month: March holds the March spending; months after today are empty', () => {
+  it('month by month: spent so far at the end of each month; later months are empty', () => {
     renderPanel();
     expect(screen.getByRole('img', { name: 'Spending by month in 2026' })).toBeInTheDocument();
+    // spent so far at the end of each month (a running total)
     expect(screen.getByTestId('period-0')).toHaveAttribute('data-value', '100');   // January
-    expect(screen.getByTestId('period-2')).toHaveAttribute('data-value', '729');   // March
-    expect(screen.getByTestId('period-9')).toHaveAttribute('data-value', '0');     // October (today)
+    expect(screen.getByTestId('period-1')).toHaveAttribute('data-value', '100');   // February: nothing new
+    expect(screen.getByTestId('period-2')).toHaveAttribute('data-value', '829');   // March: +729
+    expect(screen.getByTestId('period-9')).toHaveAttribute('data-value', '829');   // October (today)
     expect(screen.getByTestId('period-10')).toHaveAttribute('data-value', '');     // November: not yet
   });
 
@@ -55,9 +57,9 @@ describe('SpendingPanel (dashboard spending: one chart at a time)', () => {
     renderPanel();
     await userEvent.hover(screen.getByTestId('hit-2'));
     expect(screen.getByText('March 2026')).toBeInTheDocument();
-    expect(screen.getByText('$729 spent')).toBeInTheDocument();
+    expect(screen.getByText('$829 spent so far')).toBeInTheDocument();
     // the same values are listed for screen readers
-    expect(screen.getByRole('list', { name: 'Spending by month' })).toHaveTextContent('March: $729 spent');
+    expect(screen.getByRole('list', { name: 'Spending by month' })).toHaveTextContent('March: $829 spent so far');
   });
 
   it('a category: the number and chart show only that budget', async () => {
@@ -67,7 +69,7 @@ describe('SpendingPanel (dashboard spending: one chart at a time)', () => {
     expect(screen.getByTestId('balance-spent')).toHaveTextContent('$300');
     expect(screen.getByTestId('balance-caption')).toHaveTextContent('of $400 budgeted');
     expect(screen.getByTestId('period-0')).toHaveAttribute('data-value', '100');   // January
-    expect(screen.getByTestId('period-2')).toHaveAttribute('data-value', '200');   // March
+    expect(screen.getByTestId('period-2')).toHaveAttribute('data-value', '300');   // March: 100 + 200
     expect(screen.getByTestId('period-10')).toHaveAttribute('data-value', '');     // November: not yet
   });
 
