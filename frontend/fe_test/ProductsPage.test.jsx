@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../src/App';
 import { ApiError } from '../src/api/dashboardApi';
@@ -585,6 +585,15 @@ describe('Products page: photos and FSA Store link (PRODUCTS-ADR-0004)', () => {
     const list = await screen.findByRole('region', { name: 'Eligible products' });
     expect(within(list).queryByRole('img')).not.toBeInTheDocument();
     expect(within(list).getByText('image')).toBeInTheDocument();
+  });
+
+  it('a photo that fails to load falls back to the placeholder, not a broken image', async () => {
+    renderPage();
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    fireEvent.error(within(list).getByTestId('photo-p-night-guard'));
+    expect(within(list).queryByTestId('photo-p-night-guard')).not.toBeInTheDocument();
+    expect(within(list).getByText('image')).toBeInTheDocument();
+    expect(within(list).getByTestId('photo-p-cold-sore')).toBeInTheDocument();   // others unaffected
   });
 
   it('"Find on FSA Store" searches for the product in a new tab, sending nothing about the member', async () => {

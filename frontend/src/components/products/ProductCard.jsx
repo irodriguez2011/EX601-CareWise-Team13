@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { centsToText, formatUsd, toCents } from './money';
 import { fsaStoreSearchUrl, productPhoto } from './productMedia';
 import QuantityStepper from './QuantityStepper';
@@ -16,7 +17,8 @@ export default function ProductCard({
   onQuantityChange, onAdd,
 }) {
   const name = product.name;
-  const photo = productPhoto(product.product_id);
+  const [photoFailed, setPhotoFailed] = useState(false);   // file missing or broken
+  const photo = photoFailed ? null : productPhoto(product.product_id);
   const max = product.max_quantity_that_fits;
   const fits = max === null || quantity <= max;
   const overBy = centsToText(toCents(product.price) * quantity - toCents(leftAfterPlan));
@@ -24,8 +26,10 @@ export default function ProductCard({
     <li className="products-card">
       {photo ? (
         // Decorative: a stock photo of the product type; the name right below says what it is.
+        // If it can't load, the placeholder below shows instead of a broken-image icon.
         <img className="products-card__image products-card__photo" src={photo} alt=""
-          loading="lazy" width="480" height="320" data-testid={`photo-${product.product_id}`} />
+          loading="lazy" width="480" height="320" data-testid={`photo-${product.product_id}`}
+          onError={() => setPhotoFailed(true)} />
       ) : (
         <div className="products-card__image" aria-hidden="true">image</div>
       )}
