@@ -395,6 +395,16 @@ describe('Products page: past plan years (same history as the dashboard)', () =>
     expect(years).toHaveTextContent('2026 current202520242023');
   });
 
+  it('a member with no past years sees only the current year', async () => {
+    // e.g. John Doe joined in 2026: the list has no entry with current === false
+    renderPage(makeApi({
+      fetchMyBudgets: vi.fn(() => Promise.resolve(BUDGETS.map((b) => ({ ...b, current: true })))),
+    }));
+    const years = await screen.findByRole('group', { name: 'Past years' });
+    expect(within(years).getAllByRole('button').map((b) => b.textContent)).toEqual(['2026 current']);
+    expect(screen.getByRole('button', { name: 'Add 1 Cold sore treatment to budget' })).toBeInTheDocument();
+  });
+
   it('opens the same category in a past year, view-only', async () => {
     const user = userEvent.setup();
     const api = historyApi();
@@ -493,6 +503,18 @@ describe('Products page: change or remove a planned product in the plan panel (F
     expect(alert).toHaveTextContent('This product is no longer in your plan.');
     expect(alert).not.toHaveTextContent('budget was not found');
     await waitFor(() => expect(api.fetchProductsPage).toHaveBeenCalledTimes(2));
+  });
+
+  it('a failed remove (server unreachable) shows the error on that row and keeps the item', async () => {
+    renderPage(makeApi({
+      removePlannedPurchase: vi.fn(() => Promise.reject(new ApiError(0, 'Network error'))),
+    }));
+    await screen.findByRole('region', { name: 'Planned purchases' });
+    await userEvent.click(within(plan()).getByRole('button', { name: 'Remove Dental night guard from plan' }));
+    expect(await within(plan()).findByRole('alert')).toHaveTextContent("Can't reach the CareWise server");
+    expect(within(plan()).getByText('Dental night guard')).toBeInTheDocument();
+    expect(screen.getByTestId('total-planned')).toHaveTextContent('$57.97');
+    expect(within(plan()).getByRole('button', { name: 'Remove Dental night guard from plan' })).toBeEnabled();
   });
 
   it('the × on a plan row removes that product and its card can add it again', async () => {

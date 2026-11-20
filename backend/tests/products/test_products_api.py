@@ -191,6 +191,15 @@ def test_delete_removes_the_product(client):
     assert data["message"] == "Removed Dental night guard from this budget."
 
 
+@pytest.mark.parametrize("missing", ["user_id", "account_id", "budget_id"])
+def test_delete_without_a_required_id_is_422_and_keeps_the_plan(client, missing):
+    add(client, "p-night-guard", 1)
+    params = {k: v for k, v in DENTAL.items() if k != missing}
+    reply = client.delete("/api/products/planned-purchases/p-night-guard", params=params)
+    assert reply.status_code == 422
+    assert len(client.get("/api/products/page", params=DENTAL).json()["planned_purchases"]) == 1
+
+
 def test_change_or_remove_a_product_not_in_the_plan_is_404(client):
     assert change(client, "p-night-guard", 2).status_code == 404
     assert remove(client, "p-night-guard").status_code == 404
