@@ -57,21 +57,29 @@ class ProductPageController:
 
     # ---- budget picker: which budgets can this user plan for? ----
     def list_budgets(self, user_id: str, as_of: date | None = None) -> list[dict]:
-        """The budgets of the current plan year in each of the user's own accounts,
-        sorted by category name. Only this user's accounts are searched, so no other
-        user's budget can appear (same ownership rule as open_page)."""
+        """The budgets of each of the user's own accounts: the current plan year plus up to
+        3 earlier years (the same history the dashboard offers, FR-02). Each entry says
+        whether its year is the current one; earlier years are for looking back only.
+        Sorted by account, current year first, then newest year, then category name.
+        Only this user's accounts are searched, so no other user's budget can appear
+        (same ownership rule as open_page)."""
         found = []
         for account in self._accounts.find_accounts_for_user(user_id):
-            plan_year = account.get_current_plan_year(as_of)
-            if plan_year is None:
-                continue
-            for budget in plan_year.budgets:
-                found.append({
-                    "account_id": account.account_id, "account_number": account.account_number,
-                    "budget_id": budget.budget_id, "category_id": budget.category.category_id,
-                    "category_name": budget.category.category_name, "year": plan_year.year,
-                })
-        return sorted(found, key=lambda b: (b["account_id"], b["category_name"]))
+            current = account.get_current_plan_year(as_of)
+            years = ([current] if current else []) + account.get_history(as_of=as_of)
+            for plan_year in years:
+                for budget in plan_year.budgets:
+                    found.append({
+                        "account_id": account.account_id,
+                        "account_number": account.account_number,
+                        "budget_id": budget.budget_id,
+                        "category_id": budget.category.category_id,
+                        "category_name": budget.category.category_name,
+                        "year": plan_year.year,
+                        "current": plan_year is current,
+                    })
+        return sorted(found, key=lambda b: (b["account_id"], not b["current"], -b["year"],
+                                            b["category_name"]))
 
     # ---- FR-11, FR-15: open the page for a budget ----
     def open_page(self, user_id: str, account_id: str, budget_id: str) -> dict:

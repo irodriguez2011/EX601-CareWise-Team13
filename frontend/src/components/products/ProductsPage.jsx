@@ -3,6 +3,7 @@ import { addPlannedPurchase, fetchMyBudgets, fetchProductsPage } from '../../api
 import { ROUTES, buildHref, dashboardHref, replaceUrl } from '../../routes';
 import { friendlyMessage } from '../../utils/errorLog';
 import Sidebar from '../Sidebar';
+import YearSelector from '../YearSelector';
 import BudgetPicker from './BudgetPicker';
 import BudgetSummary from './BudgetSummary';
 import PlanPanel from './PlanPanel';
@@ -25,7 +26,9 @@ export function productsMessage(error) {
 // - Opened with ?account_id=…&budget_id=… (e.g. from a budget link): shows that budget.
 // - Opened from the menu (no budget in the URL): shows the first budget of the account in
 //   the URL (the one the previous page had selected), else the user's first budget.
-// The budget picker switches between the user's budgets. Every number comes from the backend.
+// The budget picker switches between the user's budgets. The "Past years" row (same as the
+// dashboard: current year + up to 3 earlier ones) switches the plan year; earlier years are
+// view-only. Every number comes from the backend.
 export default function ProductsPage({
   userId, asOf, search = '', api = DEFAULT_API, navigate = replaceUrl,
 }) {
@@ -112,6 +115,26 @@ export default function ProductsPage({
     }
   }, [api, userId, accountId, budgetId, quantities]);
 
+  // Plan years: an entry with current === false is an earlier year (older lists had no flag).
+  const isCurrent = (b) => b.current !== false;
+  const chosen = budgets?.find((b) => b.budget_id === budgetId) ?? null;
+  const currentYear = budgets?.find(isCurrent)?.year ?? null;
+  const selectedYear = data?.budget.year ?? chosen?.year ?? currentYear;
+  const historyYears = [...new Set((budgets ?? [])
+    .filter((b) => !isCurrent(b) && (!accountId || b.account_id === accountId))
+    .map((b) => b.year))].sort((a, b) => b - a);
+  const yearBudgets = (budgets ?? []).filter((b) => b.year === selectedYear);
+  const isPast = chosen ? !isCurrent(chosen) : false;
+
+  const chooseYear = useCallback((year) => {
+    if (year === selectedYear || !budgets) return;
+    const inYear = budgets.filter((b) => b.year === year);
+    const sameAccount = inYear.filter((b) => b.account_id === accountId);
+    const next = sameAccount.find((b) => b.category_id === chosen?.category_id)
+      ?? sameAccount[0] ?? inYear[0];
+    if (next) chooseBudget(next);
+  }, [budgets, selectedYear, accountId, chosen, chooseBudget]);
+
   const noBudgets = budgets !== null && budgets.length === 0 && !selected;
   const planned = Object.fromEntries((data?.planned_purchases ?? []).map((p) => [p.product_id, p.quantity]));
 
@@ -126,7 +149,8 @@ export default function ProductsPage({
           </div>
           <div className="products-header__controls">
             {budgets && budgets.length > 0 && (
-              <BudgetPicker budgets={budgets} selectedId={budgetId} onSelect={chooseBudget} />
+              <BudgetPicker budgets={yearBudgets.length ? yearBudgets : budgets}
+                selectedId={budgetId} onSelect={chooseBudget} />
             )}
             {data && (
               <p className="products-account">
@@ -136,6 +160,11 @@ export default function ProductsPage({
             )}
           </div>
         </header>
+
+        {budgets && budgets.length > 0 && (
+          <YearSelector currentYear={currentYear} historyYears={historyYears}
+            selectedYear={selectedYear} onSelect={chooseYear} />
+        )}
 
         {noBudgets && (
           <p className="empty" role="status">
@@ -171,13 +200,15 @@ export default function ProductsPage({
                         plannedQuantity={planned[p.product_id] ?? 0}
                         leftAfterPlan={data.budget.left_after_plan}
                         busy={busyId === p.product_id}
+                        readOnly={isPast}
                         onQuantityChange={(n) => setQuantity(p.product_id, n)}
                         onAdd={() => add(p.product_id)} />
                     ))}
                   </ul>
                 )}
               </section>
-              <PlanPanel budget={data.budget} purchases={data.planned_purchases} message={message} />
+              <PlanPanel budget={data.budget} purchases={data.planned_purchases} message={message}
+                pastYear={isPast} />
             </div>
           </>
         )}

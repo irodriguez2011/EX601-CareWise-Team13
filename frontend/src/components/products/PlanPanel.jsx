@@ -3,7 +3,7 @@ import { formatUsd, toCents } from './money';
 // Planned purchases (FR-15): each estimated cost (price × quantity), the total planned,
 // and Left after plan = Remaining − Total planned (ADR-0003). Changing or removing a
 // planned purchase (FR-16) is not part of the MVP.
-export default function PlanPanel({ budget, purchases, message }) {
+export default function PlanPanel({ budget, purchases, message, pastYear = false }) {
   const left = budget.left_after_plan;
   const isOver = toCents(left) < 0;
   const items = purchases.length === 1 ? '1 item' : `${purchases.length} items`;
@@ -13,7 +13,10 @@ export default function PlanPanel({ budget, purchases, message }) {
         Planned purchases <span className="muted">{budget.category_name} · {items}</span>
       </h2>
       {purchases.length === 0 ? (
-        <p className="empty">Nothing planned yet. Add a product to start your plan.</p>
+        <p className="empty">
+          {pastYear ? 'Nothing was planned for this year.'
+            : 'Nothing planned yet. Add a product to start your plan.'}
+        </p>
       ) : (
         <ul className="products-plan__list">
           {purchases.map((p) => (
@@ -38,6 +41,12 @@ export default function PlanPanel({ budget, purchases, message }) {
           </dd>
         </div>
       </dl>
+      {pastYear && (
+        <p className="products-past-note" role="note">
+          {budget.year} is a past plan year, shown for reference. Planning is only for the
+          current year.
+        </p>
+      )}
     </section>
   );
 }

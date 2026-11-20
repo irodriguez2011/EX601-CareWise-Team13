@@ -172,7 +172,7 @@ def test_list_budgets_returns_the_users_current_budgets_sorted_by_category(page)
         ("b-dental", "Dental"), ("b-vision", "Vision")]
     assert budgets[0] == {"account_id": "FSA001", "account_number": "****4821",
                           "budget_id": "b-dental", "category_id": "c-dental",
-                          "category_name": "Dental", "year": 2026}
+                          "category_name": "Dental", "year": 2026, "current": True}
 
 
 def test_list_budgets_is_empty_for_another_user(page):
@@ -180,8 +180,31 @@ def test_list_budgets_is_empty_for_another_user(page):
     assert page.list_budgets(OTHER_USER, as_of=date(2026, 6, 1)) == []
 
 
-def test_list_budgets_is_empty_outside_any_plan_year(page):
-    assert page.list_budgets(OWNER, as_of=date(2030, 1, 1)) == []
+def test_list_budgets_after_the_last_plan_year_lists_it_as_history(page):
+    # No current year in 2030, but 2026 is still one of the 3 earlier years to look back on.
+    budgets = page.list_budgets(OWNER, as_of=date(2030, 1, 1))
+    assert [(b["budget_id"], b["year"], b["current"]) for b in budgets] == [
+        ("b-dental", 2026, False), ("b-vision", 2026, False)]
+
+
+def test_list_budgets_is_empty_before_any_plan_year(page):
+    assert page.list_budgets(OWNER, as_of=date(2020, 1, 1)) == []
+
+
+def test_list_budgets_adds_up_to_three_past_years_after_the_current_one(plans):
+    def year(y):
+        b = CategoryBudget(f"b-dental-{y}", "FSA001", DENTAL, Decimal("100.00"), Decimal("75"),
+                           date(y, 1, 1), date(y, 12, 31))
+        return PlanYear(f"py-{y}", y, Decimal("500.00"), date(y, 1, 1), date(y, 12, 31),
+                        budgets=[b])
+    account = FSAAccount("FSA001", "****4821", OWNER, "active",
+                         plan_years=[year(y) for y in range(2022, 2027)])
+    page = ProductPageController(InMemoryFSARepository([account]),
+                                 InMemoryProductRepository(CATALOG_ROWS), plans,
+                                 SpendingService(FakeTransactions([])))
+    budgets = page.list_budgets(OWNER, as_of=date(2026, 6, 1))
+    assert [(b["year"], b["current"]) for b in budgets] == [
+        (2026, True), (2025, False), (2024, False), (2023, False)]
 
 
 # ---- unhappy paths around the saved plan ----------------------------------------------

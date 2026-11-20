@@ -108,8 +108,10 @@ def test_budget_list_for_the_picker(client):
     reply = client.get("/api/products/budgets", params={"user_id": OWNER, "as_of": "2026-11-17"})
     assert reply.status_code == 200
     budgets = reply.json()
-    assert len(budgets) == 3                       # FSA001's 2026 budgets: Dental, Vision, Rx
+    current = [b for b in budgets if b["current"]]
+    assert len(current) == 3                       # FSA001's 2026 budgets: Dental, Vision, Rx
     assert budgets[0]["budget_id"] == "b-fsa001-dental"
+    assert sorted({b["year"] for b in budgets}, reverse=True) == [2026, 2025, 2024, 2023]
     assert {b["account_id"] for b in budgets} == {"FSA001"}
 
 

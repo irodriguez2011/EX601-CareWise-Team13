@@ -356,3 +356,44 @@ describe('App routing to Products', () => {
       .toContain('http://127.0.0.1:8000/api/products/budgets?user_id=u00122344&as_of=2026-11-17'));
   });
 });
+
+describe('Products page: past plan years (same history as the dashboard)', () => {
+  const HISTORY = [
+    { ...BUDGETS[0], current: true },
+    { ...BUDGETS[1], current: true },
+    ...[2025, 2024, 2023].map((year) => ({
+      account_id: 'FSA001', account_number: '****4821', budget_id: `b-fsa001-${year}-dental`,
+      category_id: 'c-dental', category_name: 'Dental', year, current: false,
+    })),
+  ];
+  const PAST_PAGE = {
+    ...PAGE,
+    budget: { ...PAGE.budget, budget_id: 'b-fsa001-2023-dental', year: 2023 },
+    planned_purchases: [],
+  };
+  const historyApi = () => makeApi({
+    fetchMyBudgets: vi.fn(() => Promise.resolve(HISTORY)),
+    fetchProductsPage: vi.fn(({ budgetId }) => Promise.resolve(
+      budgetId === 'b-fsa001-2023-dental' ? PAST_PAGE : PAGE)),
+  });
+
+  it('shows the current year and up to 3 earlier years, back to 2023', async () => {
+    renderPage(historyApi());
+    const years = await screen.findByRole('group', { name: 'Past years' });
+    expect(years).toHaveTextContent('2026 current202520242023');
+  });
+
+  it('opens the same category in a past year, view-only', async () => {
+    const user = userEvent.setup();
+    const api = historyApi();
+    const navigate = vi.fn();
+    renderPage(api, SEARCH, navigate);
+    const years = await screen.findByRole('group', { name: 'Past years' });
+    await user.click(within(years).getByRole('button', { name: '2023' }));
+    expect(await screen.findByRole('heading', { name: /Dental budget · 2023/ })).toBeInTheDocument();
+    expect(api.fetchProductsPage).toHaveBeenLastCalledWith(expect.objectContaining({ budgetId: 'b-fsa001-2023-dental' }));
+    expect(navigate).toHaveBeenLastCalledWith(expect.stringContaining('budget_id=b-fsa001-2023-dental'));
+    expect(screen.queryByRole('button', { name: /to budget$/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('2023 is a past plan year');
+  });
+});
