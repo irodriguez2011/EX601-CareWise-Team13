@@ -56,7 +56,6 @@
 .products-plan__left dt { color: var(--text); font-size: 1.05rem; }
 .products-plan__left dd { font-size: 1.5rem; font-weight: 800; color: var(--accent); }
 .products-plan__left dd.is-over { color: var(--danger); }
-.products-plan__note { margin: 16px 0 0; padding: 10px 12px; background: #0F2F2A; border: 1px solid #1F7A5C; border-radius: 8px; color: #6EE7B7; font-size: 0.8rem; }
 
 @media (max-width: 1000px) {
   .products-layout { grid-template-columns: 1fr; }

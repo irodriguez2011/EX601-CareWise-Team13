@@ -82,7 +82,7 @@ describe('Products page (Screen 3, MVP: FR-11, FR-14, FR-15)', () => {
     expect(within(plan).getByText('$17.98')).toBeInTheDocument();
     expect(screen.getByTestId('total-planned')).toHaveTextContent('$57.97');
     expect(screen.getByTestId('left-after-plan')).toHaveTextContent('$42.03');
-    expect(within(plan).getByText(/Nothing is purchased here/)).toBeInTheDocument();
+    expect(within(plan).queryByText(/Nothing is purchased here/)).not.toBeInTheDocument();
   });
 
   it('marks a product already in the plan', async () => {
