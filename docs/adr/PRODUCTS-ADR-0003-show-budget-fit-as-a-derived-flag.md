@@ -1,11 +1,11 @@
-# ADR-0003: Show whether a product fits the budget as a derived flag, not a filter or a rule
+# ADR-0003 (Products): Show whether a product fits the budget as a derived flag, not a filter or a rule
 
 **Status:** Accepted by the slice owner (Option B), 2026-11-16. Team sign-off still pending.
 **Date:** 2026-11-16
 **Deciders:** Isamar Rodriguez (Products slice). Needs sign-off from Nathan Bui (Category budgets: meaning of "remaining") and Serena Lim (Dashboard: shows "remaining").
 **Scope:** MVP only. Checkpoint 1 Section 4 lists the MVP as FR-01, FR-05, FR-06, FR-08, FR-09, FR-11, FR-14 and FR-15. For this slice, that is FR-11, FR-14 and FR-15 (see "MVP scope for the Products page" below).
 **Checkpoint 1 version checked:** `Checkpoint_1_EX601-CareWise-Team13.docx (1).pdf` (2026-11-16) was compared with `Checkpoint_1_EX601-CareWise-Team13.docx.pdf` (2026-10-18). All 27 pages have identical text. The only rendered difference is a sub-pixel shift in the page-1 title. Nothing in this ADR depends on which version is used.
-**Related:** [Browse products slice and its ADR-001](docs/BrowseProducts.MD), [DASH-ADR-014](docs/adr/DASH-ADR-014-one-shared-domain.md), Checkpoint 1 Section 5 and Screen 3, A2 (`rodriguez_a2.pdf`)
+**Related:** [Browse products slice and its ADR-001](../BrowseProducts.MD), [DASH-ADR-014](DASH-ADR-014-one-shared-domain.md), Checkpoint 1 Section 5 and Screen 3, A2 (`rodriguez_a2.pdf`)
 
 ## Context
 

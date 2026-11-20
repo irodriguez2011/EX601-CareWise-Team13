@@ -1,7 +1,7 @@
 # Products page (frontend)
 
 Owner: Isamar Rodriguez. Checkpoint 1 Screen 3, MVP requirements FR-11, FR-14 and FR-15, plus FR-16 (change or remove; R5 in `docs/BrowseProducts.MD`) added after the MVP.
-Design decisions: [ADR-0003](../0003-show-budget-fit-as-a-derived-flag.md).
+Design decisions: [ADR-0003](../docs/adr/PRODUCTS-ADR-0003-show-budget-fit-as-a-derived-flag.md).
 
 ## What the page does
 

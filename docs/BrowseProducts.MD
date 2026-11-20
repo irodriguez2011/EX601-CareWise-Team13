@@ -15,6 +15,8 @@
 HSA accounts and HSA-only products, checkout/purchasing, linking an FSA account, spending alerts, editing the product catalog, connecting to a real database (mock JSON for now), sharing budgets with family, AI transaction tagging and chatbot.
 
 
+Later decisions for this slice are in [`adr/PRODUCTS-ADR-0003`](adr/PRODUCTS-ADR-0003-show-budget-fit-as-a-derived-flag.md) (Products page: budget fit, past years, change/remove, planning rules).
+
 ## ADR:
 ADR-001: Keep the FSA eligibility check simple instead of adding an eligibility rule interface
 Status: Accepted
