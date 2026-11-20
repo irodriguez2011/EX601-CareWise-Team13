@@ -61,9 +61,36 @@ In plain words, it is what would still be left in this budget if the member boug
 | FR-15: show each estimated cost and the total planned | Must | Yes | Planned-purchases panel, Total planned, and Left after plan (this ADR) |
 | FR-12: keyword search | Could | No | Leave the search box out, or render it disabled |
 | FR-13: filter by other categories | Should | No | No category chips; the page shows only the budget's own category |
-| FR-16: change quantity or remove | Should | No | Not needed for the MVP. The domain already supports it (`update_planned_quantity`, `remove_planned_purchase`), so it is cheap to add later |
+| FR-16: change quantity or remove | Should | Added after the MVP (2026-11-19) | See "Changing or removing a planned product" below |
 
 Leaving out FR-13 for the MVP also closes gap 3 below (a Vision product added to a Dental budget), because the page only ever lists the budget's own category.
+
+### Changing or removing a planned product (FR-16, added 2026-11-19)
+
+FR-16 is R5 in `docs/BrowseProducts.MD` ("change the quantity of or remove a planned purchase"). Demo feedback: the quantity stepper and "+ Add more" looked like two controls for the same thing. The stepper meant "how many to add this time", so with 2 planned, picking 3 and clicking Add more gave 5, and nothing could be lowered or removed. A first version put the quantity box and a Remove button on the product card *and* an × in the panel; review found that was still two places editing the same plan. The page now works like a shopping cart, with **one place to change the plan**:
+
+- **Product cards only add, and all look the same:** quantity box (− / type a number / +), "+ Add to budget" and the fit hint. A product already in the plan also shows "✓ In your plan × n", so the box clearly means "how many to add", and adding puts that many on top (A2 D2) with no message. (Tried and dropped after review: no controls on planned cards, then a lone "+ Add 1 more". Both made planned cards look different from the rest.)
+- **The Planned purchases panel is the cart.** Each row has − [n] + to set the planned quantity and an × to remove the row. +/− save at once; a typed number saves on Enter or when the box loses focus. No message is shown for a quantity change (the new number is the feedback). A failed save shows on that row and the old number comes back.
+- **Never below 1:** − stops at 1 and an empty or 0 entry puts the last value back; to drop a product the user clicks ×. This matches `PlannedPurchase.update_quantity` and R5's rule.
+- **Earlier plan years** stay view-only: no quantity boxes or ×.
+
+Backend: `PUT /api/products/planned-purchases/{product_id}` (JSON `{user_id, account_id, budget_id, quantity}`) and `DELETE /api/products/planned-purchases/{product_id}?user_id=&account_id=&budget_id=`. Both are in `ProductPageController` (`change_quantity`, `remove_product`) with the same ownership check as the rest of the page, and both call the A2 `BudgetPlanningController.update_planned_quantity` / `remove_planned_purchase`, so the rules stay in the domain. They name the planned purchase by **product id**, because the plan store keeps `(product_id, quantity)` lines and purchase ids are new on every load. A product not in the plan is 404; a quantity below 1 is 400. `POST` still adds to an existing quantity (A2 D2); the page just no longer uses it for products already in the plan.
+
+### Planning rules the API enforces (added 2026-11-19)
+
+A design review found three rules that only the page enforced. Anyone calling the API directly (another client, a test script, a typo in a request) could break them, and each was confirmed with a real request that the API accepted (200). They are now checked in `ProductPageController` before any change is saved, so add, change and remove all go through them. Each refusal is a 400 with a plain message, and nothing is saved.
+
+| Rule | Why it matters | Before | Now |
+|---|---|---|---|
+| **1. A budget only plans products of its own category.** | Spending is matched to a budget by `category_id`. A Vision product in a Dental plan would make the Dental plan count money the member will actually spend from Vision. | Reading glasses added to the Dental budget: 200 | 400 "Reading glasses is a Vision product. It can't be added to a Dental budget." |
+| **2. A plan year that has ended can't be changed.** | Money in an ended FSA year can no longer be spent (use it or lose it), so planning for it is meaningless, and history should stay as it was. Budget setup already applies this rule (`PlanYear.has_ended`, `PlanYearClosedError`); Products now uses the same one. | Adding to the 2023 Dental budget: 200 | 400 "The 2023 plan year ended on Dec 31, 2023. Plans can only be changed for the current plan year." The last day of the year is still open. Viewing is still allowed. |
+| **3. At most 99 of one product.** | A plan is for the current plan year, and FSA purchases are meant for use in that year, so 1,000,000 of an item is a typo, not a plan. Without a cap one bad request planned $39,990,000. | Quantity 1,000,000: 200 | 400 "You can plan at most 99 of one product." The merged total counts (90 planned + 10 more is refused). The quantity box stops at 99. |
+
+**Where the checks live:** in `ProductPageController` (`products/page.py`), next to the ownership check, not in the shared `CategoryBudget`. That keeps the A2-tested `add_planned_purchase` (and its CFG, C(G) = 5) unchanged, the same reason the ownership check went there (Action item 4). If the team moves these into the domain later, the tests carry over.
+
+**Today's date:** rule 2 needs "today". Writes accept the same optional `as_of` as `GET /budgets` and Budget setup, so the demo personas' dates work. The controller takes an injectable `today` (like `BudgetController`), and the tests pin it, so they don't start failing on Jan 1, 2027.
+
+**Not changed (team decisions, see the review):** planning grace-period money, checking the FSA account balance as well as the category budget, and how an overspent budget shows in Left after plan.
 
 ### How the page opens: budget picker (added 2026-11-17)
 
@@ -192,6 +219,8 @@ Edge cases the new method must handle (tests to write first):
 4. [x] Ownership check, in the new `ProductPageController` (`products/page.py`) rather than in `BudgetPlanningController`, so the A2-tested controller and its tests stay unchanged. Adding a product still goes through `BudgetPlanningController.add_product_to_budget`. Tests: a different mock user gets 403.
 5. [x] Build the MVP Products page (FR-11, FR-14, FR-15): backend in `products/` (`api.py`, `page.py`, `catalog.json`), frontend in `frontend/src/components/products/` and `frontend/src/api/productsApi.js`. Search, category chips, and change/remove (FR-12, FR-13, FR-16) come after the MVP.
 6. [x] Budget picker (see "How the page opens"): `GET /api/products/budgets`, `BudgetPicker.jsx`, behavior tests. Page docs: `frontend/Products_FE.md`. Suites now: backend 173 passed, 3 skipped; frontend 90 passed.
+6b. [x] Planning rules in the API (category match, closed plan year, at most 99; see above). Suites now: backend 294 passed; frontend 208 passed.
+6a. [x] Change or remove a planned product (FR-16, see above): `PUT`/`DELETE` endpoints, `QuantityStepper.jsx`, quantity box and × on each plan-panel row, cards only add, tests. Suites now: backend 280 passed; frontend 205 passed.
 
 **For the team meeting, 2026-11-17:**
 7. [ ] Nathan and Serena sign off on Option B (that "remaining" keeps its meaning).

@@ -1,6 +1,6 @@
 # Products page (frontend)
 
-Owner: Isamar Rodriguez. Checkpoint 1 Screen 3, MVP requirements FR-11, FR-14 and FR-15.
+Owner: Isamar Rodriguez. Checkpoint 1 Screen 3, MVP requirements FR-11, FR-14 and FR-15, plus FR-16 (change or remove; R5 in `docs/BrowseProducts.MD`) added after the MVP.
 Design decisions: [ADR-0003](../0003-show-budget-fit-as-a-derived-flag.md).
 
 ## What the page does
@@ -16,14 +16,23 @@ Every view of the page is for **one budget**. That's what Checkpoint 1 agreed (F
 | Clicks **Products** in the menu | The page opens the user's **first budget** (sorted by category name) and puts it in the address bar. |
 | Opens a link with `?account_id=…&budget_id=…` | The page opens **that budget**. |
 | Chooses another budget in the **Budget** picker | The products, numbers and plan switch to that budget. The address bar updates, so a reload or shared link reopens it. |
-| Changes a quantity (− / +) | It never goes below 1. A hint says "Fits what is left" or "Over plan by $X". |
-| Clicks **Add to budget** / **Add more** | The product is added to the chosen budget's plan. Adding a product that's already there increases its quantity, and a message says so. |
+| Picks a past year in **Past years** | That year's budget for the same category opens, view-only: no quantity box, Remove or ×. |
+| Changes the quantity of a product **not in the plan** (− / type / +) | It never goes below 1. A hint says "Fits what is left" or "Over plan by $X". |
+| Clicks **Add to budget** | The product is added to the chosen budget's plan with that quantity, and a message says so. |
+| Looks at a product **already in the plan** | Its card looks like every other card (quantity box, **+ Add to budget**, fit hint) plus "✓ In your plan × n". Adding adds that many on top, with no message. Setting an exact number or removing is done in Planned purchases. |
+| Changes a quantity in **Planned purchases** | Each row's box is the planned quantity: +/− save at once, a typed number saves on Enter or when leaving the box. No message: the new number is the feedback. If the save fails, the old number comes back and the error shows on that row. |
+| Clicks **×** on a Planned purchases row | The product leaves the plan and its card goes back to "Add to budget". |
 | Has no budgets this plan year | A message links to Budget setup instead. |
 | Opens another user's budget (edited URL) | "You don't have access to this budget." The picker shows "Choose a budget". |
 
+**Rules the backend enforces** (each refusal shows its message on the card or plan row; ADR-0003 "Planning rules the API enforces"):
+- a budget only plans products of its own category;
+- a plan year that has ended can be viewed but not changed;
+- at most 99 of one product (the quantity box stops at 99).
+
 **Left after plan** = Remaining − Total planned. It's never stored and never changes "Remaining" on the dashboard (ADR-0003). It can go negative; planning past the budget is shown, not blocked.
 
-Not in the MVP: keyword search (FR-12), category filter chips (FR-13), changing or removing a planned purchase (FR-16).
+Not built yet: keyword search (FR-12), category filter chips (FR-13).
 
 ## URLs
 
@@ -40,9 +49,11 @@ All in `backend/carewise/products/api.py`. Money is sent as exact text (`"42.03"
 
 | Call | Purpose |
 |---|---|
-| `GET /api/products/budgets?user_id=[&as_of=]` | The budget picker: budgets of the current plan year in the user's own accounts. |
+| `GET /api/products/budgets?user_id=[&as_of=]` | The budget picker and Past years row: budgets of the current plan year and up to 3 earlier years in the user's own accounts, each with `current: true/false`. |
 | `GET /api/products/page?user_id=&account_id=&budget_id=` | One budget's header, products and plan. 403 if the account isn't the user's, 404 if not found. |
-| `POST /api/products/planned-purchases` | Add a product: JSON `{user_id, account_id, budget_id, product_id, quantity}`. 400 if a rule refuses it. |
+| `POST /api/products/planned-purchases` | Add a product: JSON `{user_id, account_id, budget_id, product_id, quantity[, as_of]}`. 400 if a rule refuses it (not eligible, other category, closed year, over 99). |
+| `PUT /api/products/planned-purchases/{product_id}` | Set a planned product's quantity: JSON `{user_id, account_id, budget_id, quantity[, as_of]}`. 400 below 1 or above 99 or a closed year, 404 if not in the plan. |
+| `DELETE /api/products/planned-purchases/{product_id}?user_id=&account_id=&budget_id=[&as_of=]` | Remove a product from the plan. 400 for a closed year, 404 if not in the plan. |
 
 Planned purchases are kept in memory while the API runs (MVP), so they're lost when the backend restarts.
 
@@ -50,13 +61,14 @@ Planned purchases are kept in memory while the API runs (MVP), so they're lost w
 
 | File | What it is |
 |---|---|
-| `src/components/products/ProductsPage.jsx` | The page: loads the budget list and the chosen budget, handles add. |
+| `src/components/products/ProductsPage.jsx` | The page: loads the budget list and the chosen budget, the Past years row, and add / change / remove. |
 | `src/components/products/BudgetPicker.jsx` | The Budget dropdown. Names the account when the user has budgets in more than one. |
 | `src/components/products/BudgetSummary.jsx` | Header: Budget, Spent, Remaining, Planned, and the spent/planned bar. |
-| `src/components/products/ProductCard.jsx` | One product: price, eligible badge, quantity stepper, Add button, fit hint. |
-| `src/components/products/PlanPanel.jsx` | Planned purchases, total planned, Left after plan. |
+| `src/components/products/ProductCard.jsx` | One product: price, eligible badge, quantity box, Add to budget, fit hint; "In your plan × n" when it is planned. |
+| `src/components/products/QuantityStepper.jsx` | − / typed number / +, never below 1. |
+| `src/components/products/PlanPanel.jsx` | Planned purchases (the cart): quantity box and × per row, total planned, Left after plan. |
 | `src/components/products/money.js`, `products.css` | Money formatting and the page's styles (only `products-*` classes). |
-| `src/api/productsApi.js` | The three API calls. |
+| `src/api/productsApi.js` | The five API calls. |
 
 ## Tests
 
