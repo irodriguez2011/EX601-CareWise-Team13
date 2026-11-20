@@ -546,3 +546,43 @@ describe('Products page: at most 99 of one product (rule 3)', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('The 2026 plan year ended on Dec 31, 2026.');
   });
 });
+
+describe('Products page: photos and FSA Store link (PRODUCTS-ADR-0004)', () => {
+  it('each card shows its product photo from src/assets/products', async () => {
+    renderPage();
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    const photo = within(list).getByTestId('photo-p-night-guard');
+    expect(photo.getAttribute('src')).toMatch(/p-night-guard.*\.jpg/);
+    expect(photo).toHaveAttribute('alt', '');            // decorative: the name is right below
+    expect(photo).toHaveAttribute('loading', 'lazy');
+  });
+
+  it('a product with no photo keeps the plain placeholder', async () => {
+    const page = { ...PAGE, products: [{ ...PAGE.products[0], product_id: 'p-no-photo-yet' }] };
+    renderPage(makeApi({ fetchProductsPage: vi.fn(() => Promise.resolve(page)) }));
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    expect(within(list).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(list).getByText('image')).toBeInTheDocument();
+  });
+
+  it('"Find on FSA Store" searches for the product in a new tab, sending nothing about the member', async () => {
+    renderPage();
+    const link = await screen.findByRole('link', { name: 'Find Cold sore treatment on FSA Store (opens in a new tab)' });
+    expect(link).toHaveAttribute('href', 'https://fsastore.com/search?q=Cold%20sore%20treatment');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link.getAttribute('href')).not.toMatch(/u00122344|FSA001|budget/);
+  });
+
+  it('past years still show the photo and the link (looking is fine, planning is not)', async () => {
+    const budgets = [{ ...BUDGETS[0], budget_id: 'b-fsa001-2023-dental', year: 2023, current: false }];
+    const past = { ...PAGE, budget: { ...PAGE.budget, budget_id: 'b-fsa001-2023-dental', year: 2023 } };
+    renderPage(makeApi({
+      fetchMyBudgets: vi.fn(() => Promise.resolve(budgets)),
+      fetchProductsPage: vi.fn(() => Promise.resolve(past)),
+    }), '?user_id=u00122344&account_id=FSA001&budget_id=b-fsa001-2023-dental');
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    expect(within(list).getByTestId('photo-p-night-guard')).toBeInTheDocument();
+    expect(within(list).getAllByRole('link', { name: /on FSA Store/ })).toHaveLength(2);
+  });
+});

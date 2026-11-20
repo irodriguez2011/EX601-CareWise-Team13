@@ -1,4 +1,5 @@
 import { centsToText, formatUsd, toCents } from './money';
+import { fsaStoreSearchUrl, productPhoto } from './productMedia';
 import QuantityStepper from './QuantityStepper';
 
 // One eligible product (FR-11). Every card looks the same: a quantity box (− / type / +),
@@ -8,19 +9,33 @@ import QuantityStepper from './QuantityStepper';
 // "✓ In your plan × n"; adding it again adds that many on top (A2 D2).
 // Setting an exact quantity and removing are done in the Planned purchases panel (FR-16).
 // An earlier plan year (readOnly) only shows the product.
+// Each card shows a stock photo of the product type and a "Find on FSA Store" search link
+// that opens in a new tab; CareWise plans, it does not sell (PRODUCTS-ADR-0004).
 export default function ProductCard({
   product, quantity, plannedQuantity, leftAfterPlan, busy, error, readOnly = false,
   onQuantityChange, onAdd,
 }) {
   const name = product.name;
+  const photo = productPhoto(product.product_id);
   const max = product.max_quantity_that_fits;
   const fits = max === null || quantity <= max;
   const overBy = centsToText(toCents(product.price) * quantity - toCents(leftAfterPlan));
   return (
     <li className="products-card">
-      <div className="products-card__image" aria-hidden="true">image</div>
+      {photo ? (
+        // Decorative: a stock photo of the product type; the name right below says what it is.
+        <img className="products-card__image products-card__photo" src={photo} alt=""
+          loading="lazy" width="480" height="320" data-testid={`photo-${product.product_id}`} />
+      ) : (
+        <div className="products-card__image" aria-hidden="true">image</div>
+      )}
       <h3 className="products-card__name">{name}</h3>
       <p className="products-card__desc">{product.description}</p>
+      <a className="products-card__store" href={fsaStoreSearchUrl(name)}
+        target="_blank" rel="noopener noreferrer"
+        aria-label={`Find ${name} on FSA Store (opens in a new tab)`}>
+        Find on FSA Store <span aria-hidden="true">↗</span>
+      </a>
       <div className="products-card__row">
         <span className="products-card__price">{formatUsd(product.price)}</span>
         <span className="products-badge">✓ FSA eligible</span>
