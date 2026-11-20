@@ -69,11 +69,12 @@ describe('overspent budgets: $0 left plus an explicit alert', () => {
     expect(screen.queryByTestId('over-budget')).not.toBeInTheDocument();
   });
 
-  it('plan panel no longer shows the stray "Quantity must be at least 1" note', () => {
+  it('plan panel shows neither the quantity rule nor the estimated-cost note', () => {
     render(<PlanPanel purchases={[]} budget={{
       category_name: 'Dental', remaining: '100.00', planned: '0.00', left_after_plan: '100.00' }} />);
     expect(screen.queryByText(/Quantity must be at least/)).not.toBeInTheDocument();
-    expect(screen.getByText(/Estimated cost = price × quantity/)).toBeInTheDocument();
+    expect(screen.queryByText(/Estimated cost = price × quantity/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nothing is purchased here/)).not.toBeInTheDocument();
   });
 });
 

@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import App from '../src/App';
 import { ApiError } from '../src/api/dashboardApi';
@@ -44,6 +44,8 @@ function makeApi(overrides = {}) {
     fetchMyBudgets: vi.fn(() => Promise.resolve(BUDGETS)),
     fetchProductsPage: vi.fn(({ budgetId }) => Promise.resolve(budgetId === 'b-fsa001-vision' ? VISION_PAGE : PAGE)),
     addPlannedPurchase: vi.fn(() => Promise.resolve(PAGE)),
+    changePlannedQuantity: vi.fn(() => Promise.resolve(PAGE)),
+    removePlannedPurchase: vi.fn(() => Promise.resolve(PAGE)),
     ...overrides,
   };
 }
@@ -78,29 +80,39 @@ describe('Products page (Screen 3, MVP: FR-11, FR-14, FR-15)', () => {
   it('shows each planned cost, total planned and left after plan (FR-15)', async () => {
     renderPage();
     const plan = await screen.findByRole('region', { name: 'Planned purchases' });
-    expect(within(plan).getByText('$8.99 × 2')).toBeInTheDocument();
+    expect(within(plan).getByText('$8.99 each')).toBeInTheDocument();
+    expect(screen.getByTestId('plan-qty-p-pain-gel')).toHaveValue('2');
     expect(within(plan).getByText('$17.98')).toBeInTheDocument();
     expect(screen.getByTestId('total-planned')).toHaveTextContent('$57.97');
     expect(screen.getByTestId('left-after-plan')).toHaveTextContent('$42.03');
-    expect(within(plan).getByText(/Nothing is purchased here/)).toBeInTheDocument();
+    expect(within(plan).queryByText(/Nothing is purchased here/)).not.toBeInTheDocument();
   });
 
-  it('marks a product already in the plan', async () => {
+  it('a product already in the plan has the same controls as the others, plus "In your plan × n"', async () => {
     renderPage();
-    await screen.findByRole('region', { name: 'Eligible products' });
-    expect(screen.getByText('✓ In budget × 1')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Add 1 Dental night guard to budget' }))
-      .toHaveTextContent('+ Add more');
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    expect(within(list).getByText('✓ In your plan × 1')).toBeInTheDocument();
+    expect(within(list).getByTestId('qty-p-night-guard')).toHaveValue('1');
+    expect(within(list).getByRole('button', { name: 'Add 1 Dental night guard to budget' }))
+      .toHaveTextContent('+ Add to budget');
+    expect(within(list).getByTestId('fit-p-night-guard')).toBeInTheDocument();
   });
 
-  it('quantity never goes below 1 (I2)', async () => {
-    renderPage();
-    await screen.findByRole('region', { name: 'Eligible products' });
-    const minus = screen.getByRole('button', { name: 'Decrease quantity of Cold sore treatment' });
-    expect(minus).toBeDisabled();
-    await userEvent.click(screen.getByRole('button', { name: 'Increase quantity of Cold sore treatment' }));
-    expect(screen.getByTestId('qty-p-cold-sore')).toHaveTextContent('2');
-    expect(minus).toBeEnabled();
+  it('adding a product already in the plan adds on top, quietly', async () => {
+    const api = renderPage(makeApi({
+      addPlannedPurchase: vi.fn(() => Promise.resolve({
+        ...PAGE,
+        planned_purchases: [{ ...PAGE.planned_purchases[0], quantity: 3 }, PAGE.planned_purchases[1]],
+        message: 'Dental night guard was already in this budget. Quantity increased from 1 to 3.',
+      })),
+    }));
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    await userEvent.click(within(list).getByRole('button', { name: 'Increase quantity of Dental night guard' }));
+    await userEvent.click(within(list).getByRole('button', { name: 'Add 2 Dental night guard to budget' }));
+    expect(api.addPlannedPurchase).toHaveBeenCalledWith(expect.objectContaining({
+      productId: 'p-night-guard', quantity: 2 }));
+    expect(await screen.findByText('✓ In your plan × 3')).toBeInTheDocument();
+    expect(screen.queryByText(/Quantity increased/)).not.toBeInTheDocument();
   });
 
   it('says whether the chosen quantity fits what is left (ADR-0003)', async () => {
@@ -125,11 +137,11 @@ describe('Products page (Screen 3, MVP: FR-11, FR-14, FR-15)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add 2 Cold sore treatment to budget' }));
     expect(api.addPlannedPurchase).toHaveBeenCalledWith({
       userId: 'u00122344', accountId: 'FSA001', budgetId: 'b-fsa001-dental',
-      productId: 'p-cold-sore', quantity: 2,
+      productId: 'p-cold-sore', quantity: 2, asOf: '2026-11-17',
     });
     expect(await screen.findByText('Added Cold sore treatment × 2 to this budget.')).toBeInTheDocument();
     expect(screen.getByTestId('left-after-plan')).toHaveTextContent('$6.05');
-    expect(screen.getByTestId('qty-p-cold-sore')).toHaveTextContent('1');   // stepper resets
+    expect(screen.getByTestId('qty-p-cold-sore')).toHaveValue('1');   // stepper resets
   });
 
   it('shows the domain rule message when an add is refused', async () => {
@@ -263,7 +275,7 @@ describe('Budget picker', () => {
 
     await userEvent.selectOptions(picker(), 'b-fsa001-dental');
     await screen.findByRole('heading', { name: /Dental budget/ });
-    expect(screen.getByTestId('qty-p-cold-sore')).toHaveTextContent('1');
+    expect(screen.getByTestId('qty-p-cold-sore')).toHaveValue('1');
   });
 
   it('adding after switching saves to the newly chosen budget', async () => {
@@ -275,7 +287,7 @@ describe('Budget picker', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add 1 Reading glasses to budget' }));
     expect(api.addPlannedPurchase).toHaveBeenCalledWith({
       userId: 'u00122344', accountId: 'FSA001', budgetId: 'b-fsa001-vision',
-      productId: 'p-reading-glasses', quantity: 1,
+      productId: 'p-reading-glasses', quantity: 1, asOf: '2026-11-17',
     });
   });
 
@@ -354,5 +366,254 @@ describe('App routing to Products', () => {
     expect(await screen.findByRole('heading', { name: /Dental budget · 2026/ })).toBeInTheDocument();
     await waitFor(() => expect(fetchMock.mock.calls.map(([u]) => String(u)))
       .toContain('http://127.0.0.1:8000/api/products/budgets?user_id=u00122344&as_of=2026-11-17'));
+  });
+});
+
+describe('Products page: past plan years (same history as the dashboard)', () => {
+  const HISTORY = [
+    { ...BUDGETS[0], current: true },
+    { ...BUDGETS[1], current: true },
+    ...[2025, 2024, 2023].map((year) => ({
+      account_id: 'FSA001', account_number: '****4821', budget_id: `b-fsa001-${year}-dental`,
+      category_id: 'c-dental', category_name: 'Dental', year, current: false,
+    })),
+  ];
+  const PAST_PAGE = {
+    ...PAGE,
+    budget: { ...PAGE.budget, budget_id: 'b-fsa001-2023-dental', year: 2023 },
+    planned_purchases: [],
+  };
+  const historyApi = () => makeApi({
+    fetchMyBudgets: vi.fn(() => Promise.resolve(HISTORY)),
+    fetchProductsPage: vi.fn(({ budgetId }) => Promise.resolve(
+      budgetId === 'b-fsa001-2023-dental' ? PAST_PAGE : PAGE)),
+  });
+
+  it('shows the current year and up to 3 earlier years, back to 2023', async () => {
+    renderPage(historyApi());
+    const years = await screen.findByRole('group', { name: 'Past years' });
+    expect(years).toHaveTextContent('2026 current202520242023');
+  });
+
+  it('a member with no past years sees only the current year', async () => {
+    // e.g. John Doe joined in 2026: the list has no entry with current === false
+    renderPage(makeApi({
+      fetchMyBudgets: vi.fn(() => Promise.resolve(BUDGETS.map((b) => ({ ...b, current: true })))),
+    }));
+    const years = await screen.findByRole('group', { name: 'Past years' });
+    expect(within(years).getAllByRole('button').map((b) => b.textContent)).toEqual(['2026 current']);
+    expect(screen.getByRole('button', { name: 'Add 1 Cold sore treatment to budget' })).toBeInTheDocument();
+  });
+
+  it('opens the same category in a past year, view-only', async () => {
+    const user = userEvent.setup();
+    const api = historyApi();
+    const navigate = vi.fn();
+    renderPage(api, SEARCH, navigate);
+    const years = await screen.findByRole('group', { name: 'Past years' });
+    await user.click(within(years).getByRole('button', { name: '2023' }));
+    expect(await screen.findByRole('heading', { name: /Dental budget · 2023/ })).toBeInTheDocument();
+    expect(api.fetchProductsPage).toHaveBeenLastCalledWith(expect.objectContaining({ budgetId: 'b-fsa001-2023-dental' }));
+    expect(navigate).toHaveBeenLastCalledWith(expect.stringContaining('budget_id=b-fsa001-2023-dental'));
+    expect(screen.queryByRole('button', { name: /to budget$/ })).not.toBeInTheDocument();
+    expect(screen.getByRole('note')).toHaveTextContent('2023 is a past plan year');
+  });
+});
+
+// FR-16: the Planned purchases panel is the cart; it is the one place the plan is changed.
+describe('Products page: change or remove a planned product in the plan panel (FR-16)', () => {
+  const planQty = (id) => screen.getByTestId(`plan-qty-${id}`);
+  const plan = () => screen.getByRole('region', { name: 'Planned purchases' });
+  const withGuardAt = (quantity, extra = {}) => ({
+    ...PAGE,
+    planned_purchases: [{ ...PAGE.planned_purchases[0], quantity }, PAGE.planned_purchases[1]],
+    ...extra,
+  });
+
+  it('typing a quantity before adding replaces clicking + several times', async () => {
+    const api = renderPage();
+    await screen.findByRole('region', { name: 'Eligible products' });
+    await userEvent.clear(screen.getByTestId('qty-p-cold-sore'));
+    await userEvent.type(screen.getByTestId('qty-p-cold-sore'), '4');
+    await userEvent.click(screen.getByRole('button', { name: 'Add 4 Cold sore treatment to budget' }));
+    expect(api.addPlannedPurchase).toHaveBeenCalledWith(expect.objectContaining({ productId: 'p-cold-sore', quantity: 4 }));
+  });
+
+  it('+ on a plan row saves the new total, not an extra amount', async () => {
+    const api = renderPage(makeApi({
+      changePlannedQuantity: vi.fn(() => Promise.resolve(withGuardAt(2))),
+    }));
+    await screen.findByRole('region', { name: 'Planned purchases' });
+    await userEvent.click(within(plan()).getByRole('button', { name: 'Increase quantity of Dental night guard' }));
+    expect(api.changePlannedQuantity).toHaveBeenCalledWith({
+      userId: 'u00122344', accountId: 'FSA001', budgetId: 'b-fsa001-dental',
+      productId: 'p-night-guard', quantity: 2, asOf: '2026-11-17',
+    });
+    expect(api.addPlannedPurchase).not.toHaveBeenCalled();
+    expect(await screen.findByText('✓ In your plan × 2')).toBeInTheDocument();  // the card follows
+    expect(planQty('p-night-guard')).toHaveValue('2');
+    expect(within(plan()).queryByRole('status')).not.toBeInTheDocument();      // no "changed" message
+  });
+
+  it('lowering 4 to 2 by typing saves on Enter, once', async () => {
+    const start = withGuardAt(4);
+    const api = renderPage(makeApi({
+      fetchProductsPage: vi.fn(() => Promise.resolve(start)),
+      changePlannedQuantity: vi.fn(() => Promise.resolve(withGuardAt(2))),
+    }));
+    await screen.findByRole('region', { name: 'Planned purchases' });
+    await userEvent.clear(planQty('p-night-guard'));
+    await userEvent.type(planQty('p-night-guard'), '2');
+    expect(api.changePlannedQuantity).not.toHaveBeenCalled();         // nothing saved while typing
+    await userEvent.keyboard('{Enter}');
+    expect(api.changePlannedQuantity).toHaveBeenCalledTimes(1);
+    expect(api.changePlannedQuantity).toHaveBeenCalledWith(expect.objectContaining({ quantity: 2 }));
+    await waitFor(() => expect(planQty('p-night-guard')).toHaveValue('2'));
+  });
+
+  it('an empty or zero quantity puts the planned amount back and saves nothing', async () => {
+    const api = renderPage();
+    await screen.findByRole('region', { name: 'Planned purchases' });
+    await userEvent.clear(planQty('p-night-guard'));
+    await userEvent.type(planQty('p-night-guard'), '0');
+    await userEvent.tab();
+    expect(planQty('p-night-guard')).toHaveValue('1');
+    expect(api.changePlannedQuantity).not.toHaveBeenCalled();
+    expect(within(plan()).getByRole('button', { name: 'Decrease quantity of Dental night guard' })).toBeDisabled();
+  });
+
+  it('a failed change shows the error on that row and the old quantity comes back', async () => {
+    renderPage(makeApi({
+      changePlannedQuantity: vi.fn(() => Promise.reject(new ApiError(0, 'Network error'))),
+    }));
+    await screen.findByRole('region', { name: 'Planned purchases' });
+    await userEvent.click(within(plan()).getByRole('button', { name: 'Increase quantity of Dental night guard' }));
+    expect(await within(plan()).findByRole('alert')).toHaveTextContent("Can't reach the CareWise server");
+    expect(planQty('p-night-guard')).toHaveValue('1');
+    expect(screen.getByTestId('total-planned')).toHaveTextContent('$57.97');
+  });
+
+  it('a 404 on a plan row says the product left the plan (not "budget not found") and reloads', async () => {
+    const api = renderPage(makeApi({
+      removePlannedPurchase: vi.fn(() => Promise.reject(new ApiError(404, 'not found: p-night-guard'))),
+    }));
+    await screen.findByRole('region', { name: 'Planned purchases' });
+    await userEvent.click(within(plan()).getByRole('button', { name: 'Remove Dental night guard from plan' }));
+    const alert = await within(plan()).findByRole('alert');
+    expect(alert).toHaveTextContent('This product is no longer in your plan.');
+    expect(alert).not.toHaveTextContent('budget was not found');
+    await waitFor(() => expect(api.fetchProductsPage).toHaveBeenCalledTimes(2));
+  });
+
+  it('a failed remove (server unreachable) shows the error on that row and keeps the item', async () => {
+    renderPage(makeApi({
+      removePlannedPurchase: vi.fn(() => Promise.reject(new ApiError(0, 'Network error'))),
+    }));
+    await screen.findByRole('region', { name: 'Planned purchases' });
+    await userEvent.click(within(plan()).getByRole('button', { name: 'Remove Dental night guard from plan' }));
+    expect(await within(plan()).findByRole('alert')).toHaveTextContent("Can't reach the CareWise server");
+    expect(within(plan()).getByText('Dental night guard')).toBeInTheDocument();
+    expect(screen.getByTestId('total-planned')).toHaveTextContent('$57.97');
+    expect(within(plan()).getByRole('button', { name: 'Remove Dental night guard from plan' })).toBeEnabled();
+  });
+
+  it('the × on a plan row removes that product and its card can add it again', async () => {
+    const removed = { ...PAGE, planned_purchases: [PAGE.planned_purchases[1]],
+      message: 'Removed Dental night guard from this budget.' };
+    const api = renderPage(makeApi({ removePlannedPurchase: vi.fn(() => Promise.resolve(removed)) }));
+    await screen.findByRole('region', { name: 'Planned purchases' });
+    await userEvent.click(within(plan()).getByRole('button', { name: 'Remove Dental night guard from plan' }));
+    expect(api.removePlannedPurchase).toHaveBeenCalledWith({
+      userId: 'u00122344', accountId: 'FSA001', budgetId: 'b-fsa001-dental', productId: 'p-night-guard', asOf: '2026-11-17',
+    });
+    expect(await screen.findByText('Removed Dental night guard from this budget.')).toBeInTheDocument();
+    expect(within(plan()).queryByText('Dental night guard')).not.toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Add 1 Dental night guard to budget' })).toBeInTheDocument();
+  });
+
+  it('a past year has no quantity boxes or × anywhere', async () => {
+    const budgets = [{ ...BUDGETS[0], budget_id: 'b-fsa001-2023-dental', year: 2023, current: false }];
+    const past = { ...PAGE, budget: { ...PAGE.budget, budget_id: 'b-fsa001-2023-dental', year: 2023 } };
+    renderPage(makeApi({
+      fetchMyBudgets: vi.fn(() => Promise.resolve(budgets)),
+      fetchProductsPage: vi.fn(() => Promise.resolve(past)),
+    }), '?user_id=u00122344&account_id=FSA001&budget_id=b-fsa001-2023-dental');
+    await screen.findByRole('region', { name: 'Planned purchases' });
+    expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
+    expect(within(plan()).queryByRole('button')).not.toBeInTheDocument();
+    expect(within(plan()).getByText('$39.99 × 1')).toBeInTheDocument();
+  });
+});
+
+describe('Products page: at most 99 of one product (rule 3)', () => {
+  it('the quantity box stops at 99: + is disabled and a third digit is ignored', async () => {
+    renderPage();
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    const box = within(list).getByTestId('qty-p-cold-sore');
+    await userEvent.clear(box);
+    await userEvent.type(box, '150');
+    expect(box).toHaveValue('15');
+    await userEvent.clear(box);
+    await userEvent.type(box, '99');
+    expect(within(list).getByRole('button', { name: 'Increase quantity of Cold sore treatment' })).toBeDisabled();
+  });
+
+  it('the backend refusal (category, closed year, over 99) shows its own words on the card', async () => {
+    renderPage(makeApi({
+      addPlannedPurchase: vi.fn(() => Promise.reject(new ApiError(400,
+        'The 2026 plan year ended on Dec 31, 2026. Plans can only be changed for the current plan year.'))),
+    }));
+    await screen.findByRole('region', { name: 'Eligible products' });
+    await userEvent.click(screen.getByRole('button', { name: 'Add 1 Cold sore treatment to budget' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The 2026 plan year ended on Dec 31, 2026.');
+  });
+});
+
+describe('Products page: photos and FSA Store link (PRODUCTS-ADR-0004)', () => {
+  it('each card shows its product photo from src/assets/products', async () => {
+    renderPage();
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    const photo = within(list).getByTestId('photo-p-night-guard');
+    expect(photo.getAttribute('src')).toMatch(/p-night-guard.*\.jpg/);
+    expect(photo).toHaveAttribute('alt', '');            // decorative: the name is right below
+    expect(photo).toHaveAttribute('loading', 'lazy');
+  });
+
+  it('a product with no photo keeps the plain placeholder', async () => {
+    const page = { ...PAGE, products: [{ ...PAGE.products[0], product_id: 'p-no-photo-yet' }] };
+    renderPage(makeApi({ fetchProductsPage: vi.fn(() => Promise.resolve(page)) }));
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    expect(within(list).queryByRole('img')).not.toBeInTheDocument();
+    expect(within(list).getByText('image')).toBeInTheDocument();
+  });
+
+  it('a photo that fails to load falls back to the placeholder, not a broken image', async () => {
+    renderPage();
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    fireEvent.error(within(list).getByTestId('photo-p-night-guard'));
+    expect(within(list).queryByTestId('photo-p-night-guard')).not.toBeInTheDocument();
+    expect(within(list).getByText('image')).toBeInTheDocument();
+    expect(within(list).getByTestId('photo-p-cold-sore')).toBeInTheDocument();   // others unaffected
+  });
+
+  it('"Find on FSA Store" searches for the product in a new tab, sending nothing about the member', async () => {
+    renderPage();
+    const link = await screen.findByRole('link', { name: 'Find Cold sore treatment on FSA Store (opens in a new tab)' });
+    expect(link).toHaveAttribute('href', 'https://fsastore.com/search?q=Cold%20sore%20treatment');
+    expect(link).toHaveAttribute('target', '_blank');
+    expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    expect(link.getAttribute('href')).not.toMatch(/u00122344|FSA001|budget/);
+  });
+
+  it('past years still show the photo and the link (looking is fine, planning is not)', async () => {
+    const budgets = [{ ...BUDGETS[0], budget_id: 'b-fsa001-2023-dental', year: 2023, current: false }];
+    const past = { ...PAGE, budget: { ...PAGE.budget, budget_id: 'b-fsa001-2023-dental', year: 2023 } };
+    renderPage(makeApi({
+      fetchMyBudgets: vi.fn(() => Promise.resolve(budgets)),
+      fetchProductsPage: vi.fn(() => Promise.resolve(past)),
+    }), '?user_id=u00122344&account_id=FSA001&budget_id=b-fsa001-2023-dental');
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    expect(within(list).getByTestId('photo-p-night-guard')).toBeInTheDocument();
+    expect(within(list).getAllByRole('link', { name: /on FSA Store/ })).toHaveLength(2);
   });
 });

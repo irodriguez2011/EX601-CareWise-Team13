@@ -14,6 +14,10 @@
 ### Out of scope
 HSA accounts and HSA-only products, checkout/purchasing, linking an FSA account, spending alerts, editing the product catalog, connecting to a real database (mock JSON for now), sharing budgets with family, AI transaction tagging and chatbot.
 
+Buying stays out of scope: each product links to a search on FSA Store ("Find on FSA Store ↗", new tab), so members plan in CareWise and buy on the retailer's site. Product photos are free-license stock photos, not FSA Store's (their terms forbid reuse). See [`adr/PRODUCTS-ADR-0004`](adr/PRODUCTS-ADR-0004-product-photos-and-store-links.md).
+
+
+Later decisions for this slice are in [`adr/PRODUCTS-ADR-0003`](adr/PRODUCTS-ADR-0003-show-budget-fit-as-a-derived-flag.md) (Products page: budget fit, past years, change/remove, planning rules).
 
 ## ADR:
 ADR-001: Keep the FSA eligibility check simple instead of adding an eligibility rule interface

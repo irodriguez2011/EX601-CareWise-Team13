@@ -1,4 +1,4 @@
-"""ProductPageController: the MVP Products page (FR-11, FR-14, FR-15; ADR-0003).
+"""ProductPageController: the Products page (FR-11, FR-14, FR-15, FR-16; ADR-0003).
 
 It coordinates; the domain enforces the rules. Adding a product goes through the
 A2-tested BudgetPlanningController and CategoryBudget.add_planned_purchase (I1-I4).
@@ -12,7 +12,9 @@ from __future__ import annotations
 from datetime import date
 from decimal import Decimal
 
-from carewise.domain.models import AccountNotFoundError, CategoryBudget, FSAAccount, PlanYear
+from carewise.domain.models import (
+    AccountNotFoundError, CategoryBudget, FSAAccount, PlanYear, PlanYearClosedError,
+)
 from carewise.domain.repositories import BudgetRepository, FSARepository
 from carewise.domain.spending_service import SpendingService
 
@@ -21,8 +23,17 @@ from .planning import left_after_plan, max_quantity_that_fits
 from .repositories import PlannedPurchaseStore, ProductRepository
 
 
+# Rule 3: most of one product a plan can hold. A plan is for the current plan year, and
+# FSA purchases are meant for use in that year, so a line of 1,000,000 is a typo, not a plan.
+MAX_QUANTITY = 99
+
+
 class BudgetNotFoundError(LookupError):
     pass
+
+
+class PlannedPurchaseNotFoundError(LookupError):
+    """The product is not in this budget's plan (FR-16: nothing to change or remove)."""
 
 
 def _money(value: Decimal) -> str:
@@ -49,43 +60,79 @@ class _PlannedBudgetRepository(BudgetRepository):
 
 class ProductPageController:
     def __init__(self, accounts: FSARepository, products: ProductRepository,
-                 plans: PlannedPurchaseStore, spending: SpendingService):
+                 plans: PlannedPurchaseStore, spending: SpendingService, today=date.today):
         self._accounts = accounts
+        self._today = today                 # injectable, like BudgetController, for tests
         self._products = products
         self._plans = plans
         self._spending = spending
 
     # ---- budget picker: which budgets can this user plan for? ----
     def list_budgets(self, user_id: str, as_of: date | None = None) -> list[dict]:
-        """The budgets of the current plan year in each of the user's own accounts,
-        sorted by category name. Only this user's accounts are searched, so no other
-        user's budget can appear (same ownership rule as open_page)."""
+        """The budgets of each of the user's own accounts: the current plan year plus up to
+        3 earlier years (the same history the dashboard offers, FR-02). Each entry says
+        whether its year is the current one; earlier years are for looking back only.
+        Sorted by account, current year first, then newest year, then category name.
+        Only this user's accounts are searched, so no other user's budget can appear
+        (same ownership rule as open_page)."""
         found = []
         for account in self._accounts.find_accounts_for_user(user_id):
-            plan_year = account.get_current_plan_year(as_of)
-            if plan_year is None:
-                continue
-            for budget in plan_year.budgets:
-                found.append({
-                    "account_id": account.account_id, "account_number": account.account_number,
-                    "budget_id": budget.budget_id, "category_id": budget.category.category_id,
-                    "category_name": budget.category.category_name, "year": plan_year.year,
-                })
-        return sorted(found, key=lambda b: (b["account_id"], b["category_name"]))
+            current = account.get_current_plan_year(as_of)
+            years = ([current] if current else []) + account.get_history(as_of=as_of)
+            for plan_year in years:
+                for budget in plan_year.budgets:
+                    found.append({
+                        "account_id": account.account_id,
+                        "account_number": account.account_number,
+                        "budget_id": budget.budget_id,
+                        "category_id": budget.category.category_id,
+                        "category_name": budget.category.category_name,
+                        "year": plan_year.year,
+                        "current": plan_year is current,
+                    })
+        return sorted(found, key=lambda b: (b["account_id"], not b["current"], -b["year"],
+                                            b["category_name"]))
 
     # ---- FR-11, FR-15: open the page for a budget ----
     def open_page(self, user_id: str, account_id: str, budget_id: str) -> dict:
         account, plan_year, budget = self._load(user_id, account_id, budget_id)
         return self._page(account, plan_year, budget)
 
+    # ---- rules checked before any change to a plan (all three raise ValueError -> 400) ----
+    def _check_open(self, plan_year: PlanYear, as_of: date | None) -> None:
+        """Rule 2: a plan year that has ended is history; its plans can't change.
+        Same rule and error as Budget setup (PlanYear.has_ended)."""
+        if plan_year.has_ended(as_of or self._today()):
+            end = plan_year.end_date
+            raise PlanYearClosedError(
+                f"The {plan_year.year} plan year ended on {end:%b} {end.day}, {end.year}. "
+                f"Plans can only be changed for the current plan year.")
+
+    def _check_category(self, budget: CategoryBudget, product_id: str) -> None:
+        """Rule 1: a budget only plans products of its own category. Spending is matched
+        to a budget by category_id, so a Vision product in a Dental plan would be counted
+        against the wrong budget. (Unknown products are left to the domain's own error.)"""
+        product = self._products.load_catalog().find_product_by_id(product_id)
+        if product is not None and product.category.category_id != budget.category.category_id:
+            raise ValueError(
+                f"{product.name} is a {product.category.category_name} product. It can't be "
+                f"added to a {budget.category.category_name} budget.")
+
+    @staticmethod
+    def _check_max(quantity: int) -> None:
+        """Rule 3: never more than MAX_QUANTITY of one product in a plan."""
+        if quantity > MAX_QUANTITY:
+            raise ValueError(f"You can plan at most {MAX_QUANTITY} of one product.")
+
     # ---- FR-14: add a product with a quantity ----
     def add_product(self, user_id: str, account_id: str, budget_id: str,
-                    product_id: str, quantity: int) -> dict:
+                    product_id: str, quantity: int, as_of: date | None = None) -> dict:
         account, plan_year, budget = self._load(user_id, account_id, budget_id)
+        self._check_open(plan_year, as_of)
+        self._check_category(budget, product_id)
         before = {p.product.id: p.quantity for p in budget.planned_purchases}
-        planning = BudgetPlanningController(self._products,
-                                            _PlannedBudgetRepository(budget, self._plans))
-        purchase = planning.add_product_to_budget(budget_id, product_id, quantity)
+        self._check_max(before.get(product_id, 0) + quantity)     # the merged total counts
+        purchase = self._planning(budget).add_product_to_budget(budget_id, product_id, quantity)
         page = self._page(account, plan_year, budget)
         name = purchase.product.name
         if product_id in before:
@@ -94,6 +141,40 @@ class ProductPageController:
         else:
             page["message"] = f"Added {name} × {quantity} to this budget."
         return page
+
+    # ---- FR-16: change the quantity of a planned product, or remove it ----
+    # The plan is stored as (product_id, quantity) lines and purchase ids are new on every
+    # load, so the page names a planned purchase by its product. The change itself goes
+    # through BudgetPlanningController, so the domain rules (quantity >= 1) still apply.
+    def change_quantity(self, user_id: str, account_id: str, budget_id: str,
+                        product_id: str, quantity: int, as_of: date | None = None) -> dict:
+        account, plan_year, budget = self._load(user_id, account_id, budget_id)
+        self._check_open(plan_year, as_of)
+        purchase = self._planned(budget, product_id)
+        self._check_max(quantity)
+        self._planning(budget).update_planned_quantity(budget_id, purchase.id, quantity)
+        return self._page(account, plan_year, budget)    # no message: the new number shows it
+
+    def remove_product(self, user_id: str, account_id: str, budget_id: str,
+                       product_id: str, as_of: date | None = None) -> dict:
+        account, plan_year, budget = self._load(user_id, account_id, budget_id)
+        self._check_open(plan_year, as_of)
+        purchase = self._planned(budget, product_id)
+        self._planning(budget).remove_planned_purchase(budget_id, purchase.id)
+        page = self._page(account, plan_year, budget)
+        page["message"] = f"Removed {purchase.product.name} from this budget."
+        return page
+
+    def _planning(self, budget: CategoryBudget) -> BudgetPlanningController:
+        return BudgetPlanningController(self._products,
+                                        _PlannedBudgetRepository(budget, self._plans))
+
+    @staticmethod
+    def _planned(budget: CategoryBudget, product_id: str):
+        for purchase in budget.planned_purchases:
+            if purchase.product.id == product_id:
+                return purchase
+        raise PlannedPurchaseNotFoundError(product_id)
 
     # ---- loading: account -> ownership -> budget -> its plan ----
     def _load(self, user_id: str, account_id: str,

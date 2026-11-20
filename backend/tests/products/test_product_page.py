@@ -10,11 +10,13 @@ import pytest
 
 from carewise.budget.repositories import InMemoryFSARepository
 from carewise.domain.models import (
-    AccountNotFoundError, CategoryBudget, FSAAccount, PlanYear, Transaction,
+    AccountNotFoundError, CategoryBudget, FSAAccount, PlanYear, PlanYearClosedError, Transaction,
 )
 from carewise.domain.repositories import TransactionRepository
 from carewise.domain.spending_service import SpendingService
-from carewise.products.page import BudgetNotFoundError, ProductPageController
+from carewise.products.page import (
+    MAX_QUANTITY, BudgetNotFoundError, PlannedPurchaseNotFoundError, ProductPageController,
+)
 from carewise.products.repositories import (
     InMemoryPlannedPurchaseStore, InMemoryProductRepository,
 )
@@ -22,6 +24,7 @@ from carewise.products.repositories import (
 from .conftest import CATALOG_ROWS, DENTAL, VISION
 
 OWNER = "u00122344"
+TODAY = lambda: date(2026, 6, 1)     # fixed "today" inside the 2026 plan year
 OTHER_USER = "u00456781"
 
 
@@ -55,7 +58,7 @@ def page(plans):
     spent = [Transaction("t1", "FSA001", "c-dental", Decimal("30.00"), date(2026, 3, 1))]
     return ProductPageController(InMemoryFSARepository([make_account()]),
                                  InMemoryProductRepository(CATALOG_ROWS), plans,
-                                 SpendingService(FakeTransactions(spent)))
+                                 SpendingService(FakeTransactions(spent)), today=TODAY)
 
 
 # ---- FR-11: products for the budget's category ---------------------------------
@@ -172,7 +175,7 @@ def test_list_budgets_returns_the_users_current_budgets_sorted_by_category(page)
         ("b-dental", "Dental"), ("b-vision", "Vision")]
     assert budgets[0] == {"account_id": "FSA001", "account_number": "****4821",
                           "budget_id": "b-dental", "category_id": "c-dental",
-                          "category_name": "Dental", "year": 2026}
+                          "category_name": "Dental", "year": 2026, "current": True}
 
 
 def test_list_budgets_is_empty_for_another_user(page):
@@ -180,8 +183,31 @@ def test_list_budgets_is_empty_for_another_user(page):
     assert page.list_budgets(OTHER_USER, as_of=date(2026, 6, 1)) == []
 
 
-def test_list_budgets_is_empty_outside_any_plan_year(page):
-    assert page.list_budgets(OWNER, as_of=date(2030, 1, 1)) == []
+def test_list_budgets_after_the_last_plan_year_lists_it_as_history(page):
+    # No current year in 2030, but 2026 is still one of the 3 earlier years to look back on.
+    budgets = page.list_budgets(OWNER, as_of=date(2030, 1, 1))
+    assert [(b["budget_id"], b["year"], b["current"]) for b in budgets] == [
+        ("b-dental", 2026, False), ("b-vision", 2026, False)]
+
+
+def test_list_budgets_is_empty_before_any_plan_year(page):
+    assert page.list_budgets(OWNER, as_of=date(2020, 1, 1)) == []
+
+
+def test_list_budgets_adds_up_to_three_past_years_after_the_current_one(plans):
+    def year(y):
+        b = CategoryBudget(f"b-dental-{y}", "FSA001", DENTAL, Decimal("100.00"), Decimal("75"),
+                           date(y, 1, 1), date(y, 12, 31))
+        return PlanYear(f"py-{y}", y, Decimal("500.00"), date(y, 1, 1), date(y, 12, 31),
+                        budgets=[b])
+    account = FSAAccount("FSA001", "****4821", OWNER, "active",
+                         plan_years=[year(y) for y in range(2022, 2027)])
+    page = ProductPageController(InMemoryFSARepository([account]),
+                                 InMemoryProductRepository(CATALOG_ROWS), plans,
+                                 SpendingService(FakeTransactions([])))
+    budgets = page.list_budgets(OWNER, as_of=date(2026, 6, 1))
+    assert [(b["year"], b["current"]) for b in budgets] == [
+        (2026, True), (2025, False), (2024, False), (2023, False)]
 
 
 # ---- unhappy paths around the saved plan ----------------------------------------------
@@ -202,3 +228,138 @@ def test_a_planned_product_removed_from_the_catalog_drops_out_of_the_plan(plans)
     data = page.open_page(OWNER, "FSA001", "b-dental")
     assert [p["product_id"] for p in data["planned_purchases"]] == ["p-floss"]
     assert data["budget"]["planned"] == "19.99"
+
+
+# ---- FR-16: change the quantity of a planned product, or remove it -------------------
+
+def test_change_quantity_sets_the_plan_to_exactly_that_amount(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 2)
+    data = page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", 3)
+    assert plans.load("b-dental") == [("p-floss", 3)]               # set to 3, not 2 + 3
+    assert data["planned_purchases"][0]["quantity"] == 3
+    assert data["budget"]["planned"] == "59.97"                     # 19.99 x 3
+    assert data["budget"]["left_after_plan"] == "10.03"             # 100 - 30 spent - 59.97
+    assert "message" not in data                                    # the new number is the feedback
+
+
+def test_change_quantity_can_lower_it(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 4)
+    page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", 1)
+    assert plans.load("b-dental") == [("p-floss", 1)]
+
+
+@pytest.mark.parametrize("quantity", [0, -2])
+def test_change_quantity_below_one_is_refused_and_saves_nothing(page, plans, quantity):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 2)
+    with pytest.raises(ValueError, match="Remove the purchase instead"):
+        page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", quantity)
+    assert plans.load("b-dental") == [("p-floss", 2)]
+
+
+def test_remove_takes_the_product_out_and_updates_the_totals(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 2)
+    page.add_product(OWNER, "FSA001", "b-dental", "p-brush", 1)
+    data = page.remove_product(OWNER, "FSA001", "b-dental", "p-floss")
+    assert plans.load("b-dental") == [("p-brush", 1)]
+    assert [p["product_id"] for p in data["planned_purchases"]] == ["p-brush"]
+    assert data["budget"]["planned"] == "49.99"
+    assert data["message"] == "Removed Water flosser from this budget."
+
+
+def test_a_removed_product_can_be_added_again_from_one(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 5)
+    page.remove_product(OWNER, "FSA001", "b-dental", "p-floss")
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 1)
+    assert plans.load("b-dental") == [("p-floss", 1)]
+
+
+@pytest.mark.parametrize("action", ["change", "remove"])
+def test_a_product_not_in_the_plan_is_not_found(page, action):
+    with pytest.raises(PlannedPurchaseNotFoundError):
+        if action == "change":
+            page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", 2)
+        else:
+            page.remove_product(OWNER, "FSA001", "b-dental", "p-floss")
+
+
+def test_another_user_cannot_change_or_remove(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 2)
+    with pytest.raises(PermissionError):
+        page.change_quantity(OTHER_USER, "FSA001", "b-dental", "p-floss", 9)
+    with pytest.raises(PermissionError):
+        page.remove_product(OTHER_USER, "FSA001", "b-dental", "p-floss")
+    assert plans.load("b-dental") == [("p-floss", 2)]
+
+
+# ---- Rule 1: a budget only plans products of its own category -------------------------
+
+def test_a_product_from_another_category_is_refused_and_saves_nothing(page, plans):
+    with pytest.raises(ValueError, match="Contact lens solution is a Vision product. "
+                                         "It can't be added to a Dental budget."):
+        page.add_product(OWNER, "FSA001", "b-dental", "p-lens", 1)
+    assert plans.load("b-dental") == []
+
+
+def test_a_product_of_the_same_category_is_still_accepted(page, plans):
+    page.add_product(OWNER, "FSA001", "b-vision", "p-lens", 1)
+    assert plans.load("b-vision") == [("p-lens", 1)]
+
+
+# ---- Rule 2: a plan year that has ended can't be changed ------------------------------
+
+def _closed_page(plans, today):
+    return ProductPageController(InMemoryFSARepository([make_account()]),
+                                 InMemoryProductRepository(CATALOG_ROWS), plans,
+                                 SpendingService(FakeTransactions([])), today=lambda: today)
+
+
+def test_last_day_of_the_plan_year_is_still_open(plans):
+    _closed_page(plans, date(2026, 12, 31)).add_product(OWNER, "FSA001", "b-dental", "p-floss", 1)
+    assert plans.load("b-dental") == [("p-floss", 1)]
+
+
+def test_after_the_plan_year_ends_add_change_and_remove_are_refused(plans):
+    plans.save("b-dental", [("p-floss", 2)])                 # planned while the year was open
+    page = _closed_page(plans, date(2027, 1, 1))
+    for action in (lambda: page.add_product(OWNER, "FSA001", "b-dental", "p-brush", 1),
+                   lambda: page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", 3),
+                   lambda: page.remove_product(OWNER, "FSA001", "b-dental", "p-floss")):
+        with pytest.raises(PlanYearClosedError, match="The 2026 plan year ended on Dec 31, 2026"):
+            action()
+    assert plans.load("b-dental") == [("p-floss", 2)]        # history stays as it was
+
+
+def test_a_closed_year_can_still_be_viewed(plans):
+    plans.save("b-dental", [("p-floss", 2)])
+    data = _closed_page(plans, date(2027, 1, 1)).open_page(OWNER, "FSA001", "b-dental")
+    assert data["planned_purchases"][0]["quantity"] == 2
+
+
+def test_as_of_overrides_today_for_demo_dates(page, plans):
+    # page's today is 2026-06-01 (open), but the request says it is 2027-02-01
+    with pytest.raises(PlanYearClosedError):
+        page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 1, as_of=date(2027, 2, 1))
+
+
+# ---- Rule 3: at most 99 of one product ------------------------------------------------
+
+def test_99_is_allowed_100_is_not(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", MAX_QUANTITY)
+    assert MAX_QUANTITY == 99
+    with pytest.raises(ValueError, match="You can plan at most 99 of one product."):
+        page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", 100)
+    assert plans.load("b-dental") == [("p-floss", 99)]
+
+
+def test_the_merged_total_counts_toward_the_limit(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 90)
+    with pytest.raises(ValueError, match="at most 99"):
+        page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 10)   # 90 + 10 = 100
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 9)        # 90 + 9 = 99 is fine
+    assert plans.load("b-dental") == [("p-floss", 99)]
+
+
+def test_a_single_add_over_the_limit_is_refused(page, plans):
+    with pytest.raises(ValueError, match="at most 99"):
+        page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 1_000_000)
+    assert plans.load("b-dental") == []

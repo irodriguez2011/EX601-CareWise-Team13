@@ -42,13 +42,34 @@ export function fetchProductsPage({ userId, accountId, budgetId }) {
 }
 
 /** FR-14: add a product with a quantity; returns the updated page plus a message. */
-export function addPlannedPurchase({ userId, accountId, budgetId, productId, quantity }) {
+export function addPlannedPurchase({ userId, accountId, budgetId, productId, quantity, asOf }) {
   return requestJson(new URL('/api/products/planned-purchases', API_BASE_URL).toString(), {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       user_id: userId, account_id: accountId, budget_id: budgetId,
-      product_id: productId, quantity,
+      product_id: productId, quantity, ...(asOf ? { as_of: asOf } : {}),
     }),
   });
+}
+
+/** FR-16: set a planned product's quantity (replaces it, does not add to it). */
+export function changePlannedQuantity({ userId, accountId, budgetId, productId, quantity, asOf }) {
+  const path = `/api/products/planned-purchases/${encodeURIComponent(productId)}`;
+  return requestJson(new URL(path, API_BASE_URL).toString(), {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      user_id: userId, account_id: accountId, budget_id: budgetId, quantity,
+      ...(asOf ? { as_of: asOf } : {}),
+    }),
+  });
+}
+
+/** FR-16: remove a product from the plan. */
+export function removePlannedPurchase({ userId, accountId, budgetId, productId, asOf }) {
+  const path = `/api/products/planned-purchases/${encodeURIComponent(productId)}`;
+  return requestJson(buildUrl(path, {
+    user_id: userId, account_id: accountId, budget_id: budgetId, as_of: asOf,
+  }), { method: 'DELETE' });
 }

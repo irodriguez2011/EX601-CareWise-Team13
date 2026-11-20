@@ -45,3 +45,12 @@ not the user's words.
 * DASH-ADR-013: the FDX field names are unverified until checked against the specification.
 * DASH-ADR-009: Linda's and Sam's ids were made up as dummy data.
 * DASH-ADR-003: `status`, `find_plan_year_by_year` and `spending_categories` were removed on judgement.
+
+## Other slices
+These slices number their records with their own prefix, so the IDs do not clash.
+
+| ID | Slice | Decision |
+|---|---|---|
+| [BUDGET-ADR-001](BUDGET-ADR-001-budget-in-plan-year.md) | Category budgets | A new budget is stored in the plan year that contains its whole period |
+| [PRODUCTS-ADR-0003](PRODUCTS-ADR-0003-show-budget-fit-as-a-derived-flag.md) | Products | Show whether a product fits the budget as a derived flag; also past years, change/remove (FR-16) and the planning rules the API enforces. Cited in code as "ADR-0003". |
+| [PRODUCTS-ADR-0004](PRODUCTS-ADR-0004-product-photos-and-store-links.md) | Products | Free-license product photos and a "Find on FSA Store" search link; FSA Store's own photos are not used (their terms forbid reuse). |
