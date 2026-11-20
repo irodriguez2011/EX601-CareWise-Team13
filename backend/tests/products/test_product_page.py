@@ -14,7 +14,9 @@ from carewise.domain.models import (
 )
 from carewise.domain.repositories import TransactionRepository
 from carewise.domain.spending_service import SpendingService
-from carewise.products.page import BudgetNotFoundError, ProductPageController
+from carewise.products.page import (
+    BudgetNotFoundError, PlannedPurchaseNotFoundError, ProductPageController,
+)
 from carewise.products.repositories import (
     InMemoryPlannedPurchaseStore, InMemoryProductRepository,
 )
@@ -225,3 +227,64 @@ def test_a_planned_product_removed_from_the_catalog_drops_out_of_the_plan(plans)
     data = page.open_page(OWNER, "FSA001", "b-dental")
     assert [p["product_id"] for p in data["planned_purchases"]] == ["p-floss"]
     assert data["budget"]["planned"] == "19.99"
+
+
+# ---- FR-16: change the quantity of a planned product, or remove it -------------------
+
+def test_change_quantity_sets_the_plan_to_exactly_that_amount(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 2)
+    data = page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", 3)
+    assert plans.load("b-dental") == [("p-floss", 3)]               # set to 3, not 2 + 3
+    assert data["planned_purchases"][0]["quantity"] == 3
+    assert data["budget"]["planned"] == "59.97"                     # 19.99 x 3
+    assert data["budget"]["left_after_plan"] == "10.03"             # 100 - 30 spent - 59.97
+    assert "message" not in data                                    # the new number is the feedback
+
+
+def test_change_quantity_can_lower_it(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 4)
+    page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", 1)
+    assert plans.load("b-dental") == [("p-floss", 1)]
+
+
+@pytest.mark.parametrize("quantity", [0, -2])
+def test_change_quantity_below_one_is_refused_and_saves_nothing(page, plans, quantity):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 2)
+    with pytest.raises(ValueError, match="Remove the purchase instead"):
+        page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", quantity)
+    assert plans.load("b-dental") == [("p-floss", 2)]
+
+
+def test_remove_takes_the_product_out_and_updates_the_totals(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 2)
+    page.add_product(OWNER, "FSA001", "b-dental", "p-brush", 1)
+    data = page.remove_product(OWNER, "FSA001", "b-dental", "p-floss")
+    assert plans.load("b-dental") == [("p-brush", 1)]
+    assert [p["product_id"] for p in data["planned_purchases"]] == ["p-brush"]
+    assert data["budget"]["planned"] == "49.99"
+    assert data["message"] == "Removed Water flosser from this budget."
+
+
+def test_a_removed_product_can_be_added_again_from_one(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 5)
+    page.remove_product(OWNER, "FSA001", "b-dental", "p-floss")
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 1)
+    assert plans.load("b-dental") == [("p-floss", 1)]
+
+
+@pytest.mark.parametrize("action", ["change", "remove"])
+def test_a_product_not_in_the_plan_is_not_found(page, action):
+    with pytest.raises(PlannedPurchaseNotFoundError):
+        if action == "change":
+            page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", 2)
+        else:
+            page.remove_product(OWNER, "FSA001", "b-dental", "p-floss")
+
+
+def test_another_user_cannot_change_or_remove(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 2)
+    with pytest.raises(PermissionError):
+        page.change_quantity(OTHER_USER, "FSA001", "b-dental", "p-floss", 9)
+    with pytest.raises(PermissionError):
+        page.remove_product(OTHER_USER, "FSA001", "b-dental", "p-floss")
+    assert plans.load("b-dental") == [("p-floss", 2)]

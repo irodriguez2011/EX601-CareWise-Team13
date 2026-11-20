@@ -5,9 +5,13 @@ presentation/api.py mounts this router with one line; everything else lives here
   GET  /api/products/budgets?user_id=[&as_of=]              the user's budgets (budget picker)
   GET  /api/products/page?user_id=&account_id=&budget_id=   the page for one budget
   POST /api/products/planned-purchases                       add a product (JSON body)
+  PUT  /api/products/planned-purchases/{product_id}          change its quantity (JSON body)
+  DELETE /api/products/planned-purchases/{product_id}?user_id=&account_id=&budget_id=
+                                                             remove it from the plan
 
 Errors use the same codes as the dashboard: 403 not this user's account, 404 unknown
-account or budget, 400 a domain rule refused the change (not eligible, quantity < 1).
+account or budget or a product not in the plan, 400 a domain rule refused the change
+(not eligible, quantity < 1).
 """
 from __future__ import annotations
 
@@ -37,12 +41,19 @@ class AddPlannedPurchase(BaseModel):
     quantity: int
 
 
+class ChangeQuantity(BaseModel):
+    user_id: str
+    account_id: str
+    budget_id: str
+    quantity: int
+
+
 def _reply(action: Callable[..., dict], *args) -> dict:
     try:
         return action(*args)
     except PermissionError as error:
         raise HTTPException(status_code=403, detail=str(error))
-    except LookupError as error:                 # AccountNotFoundError, BudgetNotFoundError
+    except LookupError as error:      # account, budget, or product not in the plan
         raise HTTPException(status_code=404, detail=f"not found: {error}")
     except ValueError as error:                  # I1, I2, unknown product
         raise HTTPException(status_code=400, detail=str(error))
@@ -68,5 +79,14 @@ def build_products_router(accounts: FSARepository, spending: SpendingService,
     def add_planned_purchase(body: AddPlannedPurchase):
         return _reply(controller.add_product, body.user_id, body.account_id, body.budget_id,
                       body.product_id, body.quantity)
+
+    @router.put("/planned-purchases/{product_id}")
+    def change_planned_quantity(product_id: str, body: ChangeQuantity):
+        return _reply(controller.change_quantity, body.user_id, body.account_id,
+                      body.budget_id, product_id, body.quantity)
+
+    @router.delete("/planned-purchases/{product_id}")
+    def remove_planned_purchase(product_id: str, user_id: str, account_id: str, budget_id: str):
+        return _reply(controller.remove_product, user_id, account_id, budget_id, product_id)
 
     return router

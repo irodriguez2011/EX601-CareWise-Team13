@@ -1,4 +1,4 @@
-"""ProductPageController: the MVP Products page (FR-11, FR-14, FR-15; ADR-0003).
+"""ProductPageController: the Products page (FR-11, FR-14, FR-15, FR-16; ADR-0003).
 
 It coordinates; the domain enforces the rules. Adding a product goes through the
 A2-tested BudgetPlanningController and CategoryBudget.add_planned_purchase (I1-I4).
@@ -23,6 +23,10 @@ from .repositories import PlannedPurchaseStore, ProductRepository
 
 class BudgetNotFoundError(LookupError):
     pass
+
+
+class PlannedPurchaseNotFoundError(LookupError):
+    """The product is not in this budget's plan (FR-16: nothing to change or remove)."""
 
 
 def _money(value: Decimal) -> str:
@@ -91,9 +95,7 @@ class ProductPageController:
                     product_id: str, quantity: int) -> dict:
         account, plan_year, budget = self._load(user_id, account_id, budget_id)
         before = {p.product.id: p.quantity for p in budget.planned_purchases}
-        planning = BudgetPlanningController(self._products,
-                                            _PlannedBudgetRepository(budget, self._plans))
-        purchase = planning.add_product_to_budget(budget_id, product_id, quantity)
+        purchase = self._planning(budget).add_product_to_budget(budget_id, product_id, quantity)
         page = self._page(account, plan_year, budget)
         name = purchase.product.name
         if product_id in before:
@@ -102,6 +104,37 @@ class ProductPageController:
         else:
             page["message"] = f"Added {name} × {quantity} to this budget."
         return page
+
+    # ---- FR-16: change the quantity of a planned product, or remove it ----
+    # The plan is stored as (product_id, quantity) lines and purchase ids are new on every
+    # load, so the page names a planned purchase by its product. The change itself goes
+    # through BudgetPlanningController, so the domain rules (quantity >= 1) still apply.
+    def change_quantity(self, user_id: str, account_id: str, budget_id: str,
+                        product_id: str, quantity: int) -> dict:
+        account, plan_year, budget = self._load(user_id, account_id, budget_id)
+        purchase = self._planned(budget, product_id)
+        self._planning(budget).update_planned_quantity(budget_id, purchase.id, quantity)
+        return self._page(account, plan_year, budget)    # no message: the new number shows it
+
+    def remove_product(self, user_id: str, account_id: str, budget_id: str,
+                       product_id: str) -> dict:
+        account, plan_year, budget = self._load(user_id, account_id, budget_id)
+        purchase = self._planned(budget, product_id)
+        self._planning(budget).remove_planned_purchase(budget_id, purchase.id)
+        page = self._page(account, plan_year, budget)
+        page["message"] = f"Removed {purchase.product.name} from this budget."
+        return page
+
+    def _planning(self, budget: CategoryBudget) -> BudgetPlanningController:
+        return BudgetPlanningController(self._products,
+                                        _PlannedBudgetRepository(budget, self._plans))
+
+    @staticmethod
+    def _planned(budget: CategoryBudget, product_id: str):
+        for purchase in budget.planned_purchases:
+            if purchase.product.id == product_id:
+                return purchase
+        raise PlannedPurchaseNotFoundError(product_id)
 
     # ---- loading: account -> ownership -> budget -> its plan ----
     def _load(self, user_id: str, account_id: str,

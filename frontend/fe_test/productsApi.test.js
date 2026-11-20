@@ -1,5 +1,7 @@
 import { ApiError } from '../src/api/dashboardApi';
-import { addPlannedPurchase, fetchMyBudgets, fetchProductsPage } from '../src/api/productsApi';
+import {
+  addPlannedPurchase, changePlannedQuantity, fetchMyBudgets, fetchProductsPage, removePlannedPurchase,
+} from '../src/api/productsApi';
 import { getErrorLog } from '../src/utils/errorLog';
 
 describe('productsApi', () => {
@@ -20,6 +22,27 @@ describe('productsApi', () => {
     await fetchMyBudgets({ userId: 'u1' });
     expect(fetchMock.mock.calls[0][0]).toContain('/api/products/budgets?user_id=u1&as_of=2026-11-17');
     expect(fetchMock.mock.calls[1][0]).toMatch(/\/api\/products\/budgets\?user_id=u1$/);
+  });
+
+  it('PUTs the new quantity of a planned product (FR-16)', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+    await changePlannedQuantity({ userId: 'u1', accountId: 'FSA001', budgetId: 'b-1', productId: 'p-1', quantity: 5 });
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toMatch(/\/api\/products\/planned-purchases\/p-1$/);
+    expect(options.method).toBe('PUT');
+    expect(JSON.parse(options.body)).toEqual({
+      user_id: 'u1', account_id: 'FSA001', budget_id: 'b-1', quantity: 5,
+    });
+  });
+
+  it('DELETEs a planned product, naming the budget in the query (FR-16)', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+    await removePlannedPurchase({ userId: 'u1', accountId: 'FSA001', budgetId: 'b-1', productId: 'p-1' });
+    const [url, options] = fetchMock.mock.calls[0];
+    expect(url).toContain('/api/products/planned-purchases/p-1?user_id=u1&account_id=FSA001&budget_id=b-1');
+    expect(options.method).toBe('DELETE');
   });
 
   it('POSTs a planned purchase as JSON', async () => {

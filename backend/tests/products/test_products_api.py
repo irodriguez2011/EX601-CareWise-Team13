@@ -137,3 +137,72 @@ def test_cors_refuses_post_from_another_site():
     reply = _preflight("http://evil.example")
     assert reply.status_code == 400
     assert "access-control-allow-origin" not in reply.headers
+
+
+# ---- FR-16: PUT changes the quantity, DELETE removes the product ---------------------
+
+def change(client, product_id, quantity, **overrides):
+    return client.put(f"/api/products/planned-purchases/{product_id}",
+                      json={**DENTAL, "quantity": quantity, **overrides})
+
+
+def remove(client, product_id, **overrides):
+    return client.delete(f"/api/products/planned-purchases/{product_id}",
+                         params={**DENTAL, **overrides})
+
+
+def test_put_sets_the_quantity(client):
+    add(client, "p-night-guard", 2)
+    reply = change(client, "p-night-guard", 1)
+    assert reply.status_code == 200
+    data = reply.json()
+    assert data["planned_purchases"][0]["quantity"] == 1
+    assert data["budget"]["planned"] == "39.99"
+    assert data["budget"]["left_after_plan"] == "60.01"
+    assert "message" not in data
+
+
+def test_put_below_one_is_400_and_keeps_the_plan(client):
+    add(client, "p-night-guard", 2)
+    reply = change(client, "p-night-guard", 0)
+    assert reply.status_code == 400
+    assert "Remove the purchase instead" in reply.json()["detail"]
+    plan = client.get("/api/products/page", params=DENTAL).json()["planned_purchases"]
+    assert plan[0]["quantity"] == 2
+
+
+def test_put_with_a_missing_quantity_is_422(client):
+    add(client, "p-night-guard", 1)
+    reply = client.put("/api/products/planned-purchases/p-night-guard", json=DENTAL)
+    assert reply.status_code == 422
+
+
+def test_delete_removes_the_product(client):
+    add(client, "p-night-guard", 1)
+    add(client, "p-pain-gel", 2)
+    reply = remove(client, "p-night-guard")
+    assert reply.status_code == 200
+    data = reply.json()
+    assert [p["product_id"] for p in data["planned_purchases"]] == ["p-pain-gel"]
+    assert data["budget"]["planned"] == "17.98"
+    assert data["message"] == "Removed Dental night guard from this budget."
+
+
+def test_change_or_remove_a_product_not_in_the_plan_is_404(client):
+    assert change(client, "p-night-guard", 2).status_code == 404
+    assert remove(client, "p-night-guard").status_code == 404
+
+
+def test_other_user_cannot_change_or_remove_403(client):
+    add(client, "p-night-guard", 1)
+    assert change(client, "p-night-guard", 5, user_id=OTHER_USER).status_code == 403
+    assert remove(client, "p-night-guard", user_id=OTHER_USER).status_code == 403
+
+
+def test_main_app_allows_put_and_delete_from_the_dev_server():
+    client = TestClient(main_api.app)
+    for method in ("PUT", "DELETE"):
+        reply = client.options("/api/products/planned-purchases/p-night-guard", headers={
+            "Origin": "http://localhost:5173", "Access-Control-Request-Method": method})
+        assert reply.status_code == 200
+        assert method in reply.headers["access-control-allow-methods"]

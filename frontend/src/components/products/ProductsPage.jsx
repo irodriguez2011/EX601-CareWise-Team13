@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { addPlannedPurchase, fetchMyBudgets, fetchProductsPage } from '../../api/productsApi';
+import {
+  addPlannedPurchase, changePlannedQuantity, fetchMyBudgets, fetchProductsPage, removePlannedPurchase,
+} from '../../api/productsApi';
 import { ROUTES, buildHref, dashboardHref, replaceUrl } from '../../routes';
 import { friendlyMessage } from '../../utils/errorLog';
 import Sidebar from '../Sidebar';
@@ -10,19 +12,27 @@ import PlanPanel from './PlanPanel';
 import ProductCard from './ProductCard';
 import './products.css';
 
-const DEFAULT_API = { fetchMyBudgets, fetchProductsPage, addPlannedPurchase };
+const DEFAULT_API = {
+  fetchMyBudgets, fetchProductsPage, addPlannedPurchase, changePlannedQuantity, removePlannedPurchase,
+};
 
-/** Page-specific wording; network and other errors use the shared friendly text. */
-export function productsMessage(error) {
+/** Page-specific wording; network and other errors use the shared friendly text.
+ * `planRow`: the error came from changing or removing a planned product, where a 404 means
+ * that product is no longer in the plan (not that the budget is missing). */
+export function productsMessage(error, { planRow = false } = {}) {
   switch (error?.status) {
     case 400: return error.message;                          // the domain rule's own words
     case 403: return "You don't have access to this budget.";
-    case 404: return 'This budget was not found.';
+    case 404: return planRow
+      ? 'This product is no longer in your plan. The plan has been refreshed.'
+      : 'This budget was not found.';
     default: return friendlyMessage(error);
   }
 }
 
-// Products (Screen 3, MVP: FR-11, FR-14, FR-15; ADR-0003). Every view is for one budget.
+// Products (Screen 3: FR-11, FR-14, FR-15, FR-16; ADR-0003). Every view is for one budget.
+// Like a shopping cart: product cards add; the Planned purchases panel is the one place the
+// plan is changed (each row's quantity box, and its × to remove).
 // - Opened with ?account_id=…&budget_id=… (e.g. from a budget link): shows that budget.
 // - Opened from the menu (no budget in the URL): shows the first budget of the account in
 //   the URL (the one the previous page had selected), else the user's first budget.
@@ -45,7 +55,8 @@ export default function ProductsPage({
   const [quantities, setQuantities] = useState({});
   const [busyId, setBusyId] = useState(null);
   const [message, setMessage] = useState(null);
-  const [addError, setAddError] = useState(null);
+  const [cardError, setCardError] = useState(null);   // { productId, error, planRow } of the last failed save
+  const [pending, setPending] = useState({});          // quantity shown while its save runs
 
   // 1. The budgets this user can plan for (fills the picker).
   useEffect(() => {
@@ -88,7 +99,8 @@ export default function ProductsPage({
   const chooseBudget = useCallback((budget) => {
     setSelected({ accountId: budget.account_id, budgetId: budget.budget_id });
     setMessage(null);
-    setAddError(null);
+    setCardError(null);
+    setPending({});
     setQuantities({});
     navigate(buildHref(ROUTES.products,
       { account_id: budget.account_id, budget_id: budget.budget_id }, search));
@@ -98,22 +110,57 @@ export default function ProductsPage({
     setQuantities((q) => ({ ...q, [productId]: Math.max(1, value) }));
   }, []);
 
-  const add = useCallback(async (productId) => {
-    const quantity = quantities[productId] ?? 1;
+  // One save at a time per product: shows it as busy, keeps the page the backend returns,
+  // and on failure puts the error on that card (add) or plan row (change, remove). The shown
+  // quantity goes back by itself, because the plan in `data` did not change. A 404 on a plan
+  // row means the product left the plan elsewhere, so the page is reloaded.
+  // `quiet`: a quantity change shows no message; the new number is the feedback.
+  const save = useCallback(async (productId, call, { planRow = false, quiet = false } = {}) => {
     setBusyId(productId);
-    setAddError(null);
+    setCardError(null);
     setMessage(null);
     try {
-      const updated = await api.addPlannedPurchase({ userId, accountId, budgetId, productId, quantity });
+      const updated = await call();
       setData(updated);
-      setMessage(updated.message ?? null);
-      setQuantities((q) => ({ ...q, [productId]: 1 }));
+      setMessage(quiet ? null : updated.message ?? null);
+      return true;
     } catch (e) {
-      setAddError(e);
+      setCardError({ productId, error: e, planRow });
+      if (planRow && e?.status === 404) {
+        api.fetchProductsPage({ userId, accountId, budgetId }).then(setData).catch(() => {});
+      }
+      return false;
     } finally {
       setBusyId(null);
+      setPending((p) => { const { [productId]: _, ...rest } = p; return rest; });
     }
-  }, [api, userId, accountId, budgetId, quantities]);
+  }, [api, userId, accountId, budgetId]);
+
+  const ids = { userId, accountId, budgetId };
+
+  // Adding a product already in the plan adds on top of it, quietly: the card's
+  // "In your plan × n" and the plan row already show the new number.
+  const add = useCallback(async (productId) => {
+    const alreadyPlanned = (data?.planned_purchases ?? []).some((p) => p.product_id === productId);
+    const quantity = quantities[productId] ?? 1;
+    const ok = await save(productId, () => api.addPlannedPurchase({ ...ids, productId, quantity }),
+      { quiet: alreadyPlanned });
+    if (ok) setQuantities((q) => ({ ...q, [productId]: 1 }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, save, userId, accountId, budgetId, quantities, data]);
+
+  const changePlanned = useCallback((productId, quantity) => {
+    if (quantity < 1) return;
+    setPending((p) => ({ ...p, [productId]: quantity }));
+    save(productId, () => api.changePlannedQuantity({ ...ids, productId, quantity }),
+      { planRow: true, quiet: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, save, userId, accountId, budgetId]);
+
+  const remove = useCallback((productId) => {
+    save(productId, () => api.removePlannedPurchase({ ...ids, productId }), { planRow: true });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [api, save, userId, accountId, budgetId]);
 
   // Plan years: an entry with current === false is an earlier year (older lists had no flag).
   const isCurrent = (b) => b.current !== false;
@@ -187,9 +234,6 @@ export default function ProductsPage({
                   Eligible {data.budget.category_name.toLowerCase()} products
                   <span className="muted"> · {data.products.length}</span>
                 </h2>
-                {addError && (
-                  <div className="error" role="alert"><span>{productsMessage(addError)}</span></div>
-                )}
                 {data.products.length === 0 ? (
                   <p className="empty">No eligible products in this category yet.</p>
                 ) : (
@@ -200,6 +244,8 @@ export default function ProductsPage({
                         plannedQuantity={planned[p.product_id] ?? 0}
                         leftAfterPlan={data.budget.left_after_plan}
                         busy={busyId === p.product_id}
+                        error={cardError?.productId === p.product_id && !cardError.planRow
+                          ? productsMessage(cardError.error) : null}
                         readOnly={isPast}
                         onQuantityChange={(n) => setQuantity(p.product_id, n)}
                         onAdd={() => add(p.product_id)} />
@@ -208,7 +254,12 @@ export default function ProductsPage({
                 )}
               </section>
               <PlanPanel budget={data.budget} purchases={data.planned_purchases} message={message}
-                pastYear={isPast} />
+                pastYear={isPast} busyId={busyId} pending={pending}
+                rowError={cardError?.planRow ? {
+                  productId: cardError.productId,
+                  message: productsMessage(cardError.error, { planRow: true }),
+                } : null}
+                onChangeQuantity={changePlanned} onRemove={remove} />
             </div>
           </>
         )}
