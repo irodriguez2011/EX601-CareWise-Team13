@@ -13,7 +13,6 @@ const B = 30;              // room for the month labels
 const DEFAULT_H = 248;
 const MIN_H = 220;         // the chart grows to fill a tall card, between these two
 const MAX_H = 460;
-const RADIUS = 4;          // rounded data end of each bar
 
 // The chart is drawn at the size it has on screen: its text stays full size in a half-width
 // card, and in a tall card (beside a long budget list) it fills the height instead of leaving
@@ -36,15 +35,8 @@ function useSize(ref) {
   return size;
 }
 
-// A bar from the baseline up to y, with only its top corners rounded.
-function barPath(x, y, w, base) {
-  const h = base - y;
-  const r = Math.min(RADIUS, w / 2, h);
-  return `M${x},${base}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${base}Z`;
-}
-
-// The plan year month by month. Spent: a bar per month. Remaining: what is left at the end of
-// each month, as a line over a soft area. Months that haven't happened yet stay empty, a dashed
+// The plan year month by month, as a line over a soft area with a dot per month. Spent: the total
+// spent so far at the end of each month (navy). Remaining: what is left then (teal). Months that haven't happened yet stay empty, a dashed
 // line marks today, and hovering a month shows its amount; screen readers get
 // the same values as a list.
 export default function SpendingChart({
@@ -53,8 +45,15 @@ export default function SpendingChart({
   const box = useRef(null);
   const { w: W, h: H } = useSize(box);
   const [active, setActive] = useState(null);
-  const s = spendingSeries({ transactions, view, range: 'monthly', category, budgeted, today, start });
   const remaining = view === 'remaining';
+  const monthly = spendingSeries({ transactions, view, range: 'monthly', category, budgeted, today, start });
+  // Spent is drawn as the running total so far (it ends at the number above the graph and mirrors
+  // Remaining, which falls as this rises); months not reached yet stay empty.
+  let total = 0;
+  const s = remaining ? monthly : {
+    ...monthly,
+    values: monthly.values.map((v) => (v == null ? null : (total += v))),
+  };
   const max = Math.max(...s.values.map((v) => v ?? 0), remaining ? Number(start) || 1 : 1);
   const { step, top } = niceSteps(max);
 
@@ -63,7 +62,6 @@ export default function SpendingChart({
   const base = H - B;
   const y = (v) => base - ((base - T) * v) / top;
   const cx = (i) => L + band * i + band / 2;
-  const barW = Math.max(8, Math.min(32, band * 0.56));
   const color = remaining ? 'var(--accent-fill)' : 'var(--primary)';
   const everyOther = band < 34;   // narrow card: label Jan, Mar, May…
   const days = (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 864e5;
@@ -77,7 +75,7 @@ export default function SpendingChart({
   const tip = active == null ? null : {
     name: `${FULL_MONTHS[active]} ${year}`,
     text: s.values[active] == null ? 'Not yet'
-      : `${formatMoney(Math.round(s.values[active]))} ${remaining ? 'left' : 'spent'}`,
+      : `${formatMoney(Math.round(s.values[active]))} ${remaining ? 'left' : 'spent so far'}`,
     left: (cx(active) / W) * 100,
     top: (y(s.values[active] ?? 0) / H) * 100,
   };
@@ -96,9 +94,9 @@ export default function SpendingChart({
           </g>
         ))}
 
-        {remaining && known.length > 0 && (
+        {known.length > 0 && (
           <g aria-hidden="true">
-            <path d={area} fill="var(--accent-fill)" fillOpacity={0.12} />
+            <path d={area} fill={color} fillOpacity={0.12} />
             <path d={line} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" />
           </g>
         )}
@@ -107,14 +105,8 @@ export default function SpendingChart({
           const dim = active != null && active !== i;
           return (
             <g key={i} data-testid={`period-${i}`} data-value={v ?? ''} opacity={dim ? 0.4 : 1}>
-              <title>{`${FULL_MONTHS[i]}: ${v == null ? 'not yet' : `${formatMoney(Math.round(v))} ${remaining ? 'left' : 'spent'}`}`}</title>
-              {v != null && !remaining && v > 0 && (
-                <path d={barPath(cx(i) - barW / 2, Math.min(y(v), base - 2), barW, base)} fill={color} />
-              )}
-              {v != null && !remaining && v <= 0 && (
-                <rect x={cx(i) - barW / 2} y={base - 2} width={barW} height={2} rx={1} fill="var(--track)" />
-              )}
-              {v != null && remaining && (
+              <title>{`${FULL_MONTHS[i]}: ${v == null ? 'not yet' : `${formatMoney(Math.round(v))} ${remaining ? 'left' : 'spent so far'}`}`}</title>
+              {v != null && (
                 <circle cx={cx(i)} cy={y(v)} r={active === i ? 5 : 4} fill={color}
                   stroke="var(--surface)" strokeWidth={2} />
               )}
@@ -145,7 +137,7 @@ export default function SpendingChart({
       )}
       <ul className="cw-sr" aria-label={`${remaining ? 'Money left' : 'Spending'} by month`}>
         {s.values.map((v, i) => (
-          <li key={i}>{`${FULL_MONTHS[i]}: ${v == null ? 'not yet' : `${formatMoney(Math.round(v))} ${remaining ? 'left' : 'spent'}`}`}</li>
+          <li key={i}>{`${FULL_MONTHS[i]}: ${v == null ? 'not yet' : `${formatMoney(Math.round(v))} ${remaining ? 'left' : 'spent so far'}`}`}</li>
         ))}
       </ul>
     </div>
