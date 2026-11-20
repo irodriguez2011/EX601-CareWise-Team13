@@ -1,7 +1,7 @@
 # Products page (frontend)
 
 Owner: Isamar Rodriguez. Checkpoint 1 Screen 3, MVP requirements FR-11, FR-14 and FR-15, plus FR-16 (change or remove; R5 in `docs/BrowseProducts.MD`) added after the MVP.
-Design decisions: [ADR-0003](../docs/adr/PRODUCTS-ADR-0003-show-budget-fit-as-a-derived-flag.md).
+Design decisions: [ADR-0003](../docs/adr/PRODUCTS-ADR-0003-show-budget-fit-as-a-derived-flag.md), [ADR-0004](../docs/adr/PRODUCTS-ADR-0004-product-photos-and-store-links.md) (photos and store link).
 
 ## What the page does
 
@@ -16,6 +16,7 @@ Every view of the page is for **one budget**. That's what Checkpoint 1 agreed (F
 | Clicks **Products** in the menu | The page opens the user's **first budget** (sorted by category name) and puts it in the address bar. |
 | Opens a link with `?account_id=…&budget_id=…` | The page opens **that budget**. |
 | Chooses another budget in the **Budget** picker | The products, numbers and plan switch to that budget. The address bar updates, so a reload or shared link reopens it. |
+| Looks at a product | A photo of the product type (free Unsplash photo, credited in `src/assets/products/CREDITS.md`) and **Find on FSA Store ↗**, which opens an FSA Store search for that product in a new tab. Photos show the type, not the exact item, and FSA Store's prices may differ from the planning estimate. |
 | Picks a past year in **Past years** | That year's budget for the same category opens, view-only: no quantity box, Remove or ×. |
 | Changes the quantity of a product **not in the plan** (− / type / +) | It never goes below 1. A hint says "Fits what is left" or "Over plan by $X". |
 | Clicks **Add to budget** | The product is added to the chosen budget's plan with that quantity, and a message says so. |
@@ -65,6 +66,8 @@ Planned purchases are kept in memory while the API runs (MVP), so they're lost w
 | `src/components/products/BudgetPicker.jsx` | The Budget dropdown. Names the account when the user has budgets in more than one. |
 | `src/components/products/BudgetSummary.jsx` | Header: Budget, Spent, Remaining, Planned, and the spent/planned bar. |
 | `src/components/products/ProductCard.jsx` | One product: price, eligible badge, quantity box, Add to budget, fit hint; "In your plan × n" when it is planned. |
+| `src/components/products/productMedia.js` | Finds a product's photo; builds the FSA Store search link. |
+| `src/assets/products/` | One photo per FSA-eligible product (`<product_id>.jpg`) and `CREDITS.md`. |
 | `src/components/products/QuantityStepper.jsx` | − / typed number / +, never below 1. |
 | `src/components/products/PlanPanel.jsx` | Planned purchases (the cart): quantity box and × per row, total planned, Left after plan. |
 | `src/components/products/money.js`, `products.css` | Money formatting and the page's styles (only `products-*` classes). |
