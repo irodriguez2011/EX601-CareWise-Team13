@@ -5,6 +5,7 @@ import {
 import { ROUTES, buildHref, dashboardHref, replaceUrl } from '../../routes';
 import { friendlyMessage } from '../../utils/errorLog';
 import Sidebar from '../Sidebar';
+import TopBar from '../TopBar';
 import YearSelector from '../YearSelector';
 import { MAX_QUANTITY } from './QuantityStepper';
 import BudgetPicker from './BudgetPicker';
@@ -189,14 +190,25 @@ export default function ProductsPage({
 
   return (
     <div className="app">
-      <Sidebar active="products" search={search} accountId={selected?.accountId ?? null} />
+      <Sidebar active="products" search={search} accountId={selected?.accountId ?? null} userId={userId} />
+      <div className="app__body">
+      <TopBar icon="products" title="Products" />
       <main className="dashboard products">
         <header className="dashboard__header">
-          <div>
-            <h1>Products</h1>
+          <div className="dashboard__heading">
+            {data && (
+              <a className="page-back" href={dashboardHref({ accountId: data.account.account_id }, search)}>
+                ← Back to dashboard
+              </a>
+            )}
+            <h1 className="cw-sr">Products</h1>{/* the top bar already shows the page name */}
             <p className="muted">FSA-eligible products for the budget you choose</p>
           </div>
           <div className="products-header__controls">
+            {budgets && budgets.length > 0 && (
+              <YearSelector currentYear={currentYear} historyYears={historyYears}
+                selectedYear={selectedYear} onSelect={chooseYear} />
+            )}
             {budgets && budgets.length > 0 && (
               <BudgetPicker budgets={yearBudgets.length ? yearBudgets : budgets}
                 selectedId={budgetId} onSelect={chooseBudget} />
@@ -209,11 +221,6 @@ export default function ProductsPage({
             )}
           </div>
         </header>
-
-        {budgets && budgets.length > 0 && (
-          <YearSelector currentYear={currentYear} historyYears={historyYears}
-            selectedYear={selectedYear} onSelect={chooseYear} />
-        )}
 
         {noBudgets && (
           <p className="empty" role="status">
@@ -228,10 +235,8 @@ export default function ProductsPage({
 
         {data && !error && (
           <>
-            <BudgetSummary budget={data.budget}
-              backHref={dashboardHref({ accountId: data.account.account_id }, search)} />
             <div className="products-layout">
-              <section className="panel" aria-label="Eligible products">
+              <section className="products-list" aria-label="Eligible products">
                 <h2 className="panel__title">
                   Eligible {data.budget.category_name.toLowerCase()} products
                   <span className="muted"> · {data.products.length}</span>
@@ -255,17 +260,22 @@ export default function ProductsPage({
                   </ul>
                 )}
               </section>
-              <PlanPanel budget={data.budget} purchases={data.planned_purchases} message={message}
-                pastYear={isPast} busyId={busyId} pending={pending}
-                rowError={cardError?.planRow ? {
-                  productId: cardError.productId,
-                  message: productsMessage(cardError.error, { planRow: true }),
-                } : null}
-                onChangeQuantity={changePlanned} onRemove={remove} />
+              {/* The side column: the budget, then the plan for it */}
+              <div className="products-side">
+                <BudgetSummary budget={data.budget} />
+                <PlanPanel budget={data.budget} purchases={data.planned_purchases} message={message}
+                  pastYear={isPast} busyId={busyId} pending={pending}
+                  rowError={cardError?.planRow ? {
+                    productId: cardError.productId,
+                    message: productsMessage(cardError.error, { planRow: true }),
+                  } : null}
+                  onChangeQuantity={changePlanned} onRemove={remove} />
+              </div>
             </div>
           </>
         )}
       </main>
+      </div>
     </div>
   );
 }

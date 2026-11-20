@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { DONUT_TYPES, NOT_BUDGETED_COLOR, colorFor, formatMoney } from '../utils/format';
+import { NOT_BUDGETED_COLOR, colorFor, formatMoney } from '../utils/format';
 
 const SIZE = 240;
-const STROKE = 40;
-const R = (SIZE - STROKE) / 2;
+const STROKE = 32;
+const R = (SIZE - STROKE - 12) / 2;   // 12px of room for the hover ring
 const CIRC = 2 * Math.PI * R;
 const GAP = 2; // 2px surface gap between segments
 
@@ -24,7 +24,9 @@ export function buildSegments(budgets, balance, metric) {
   return segments;
 }
 
-export default function CategoryDonut({ budgets, balance, balanceType, onChangeType }) {
+// The "By category" view of the spending panel. The amount is shown once, inside the ring;
+// the Spent | Remaining tabs live on the panel (SpendingPanel).
+export default function CategoryDonut({ budgets, balance, balanceType }) {
   const metric = balanceType === 'remaining' ? 'remaining' : 'spent';
   const [active, setActive] = useState(null);
   const segments = buildSegments(budgets, balance, metric);
@@ -41,16 +43,7 @@ export default function CategoryDonut({ budgets, balance, balanceType, onChangeT
   const activeSeg = segments.find((s) => s.key === active);
 
   return (
-    <section className="panel" aria-label="Spending by category">
-      <div className="tabs" role="tablist" aria-label="Balance type">
-        {DONUT_TYPES.map((t) => (
-          <button key={t.value} type="button" role="tab" aria-selected={metric === t.value}
-            className={`tab ${metric === t.value ? 'active' : ''}`} onClick={() => onChangeType(t.value)}>
-            {t.label}
-          </button>
-        ))}
-      </div>
-
+    <div className="donut-view">
       <div className="donut">
         <svg viewBox={`0 0 ${SIZE} ${SIZE}`} role="img"
           aria-label={`${formatMoney(balance?.[metric])} ${metric} in ${count} categories`}>
@@ -58,7 +51,7 @@ export default function CategoryDonut({ budgets, balance, balanceType, onChangeT
           <g transform={`rotate(-90 ${SIZE / 2} ${SIZE / 2})`}>
             {arcs.map((a) => (
               <circle key={a.key} data-testid={`segment-${a.key}`} cx={SIZE / 2} cy={SIZE / 2} r={R}
-                fill="none" stroke={a.color} strokeWidth={active === a.key ? STROKE + 6 : STROKE}
+                fill="none" stroke={a.color} strokeWidth={active === a.key ? STROKE + 8 : STROKE}
                 strokeDasharray={`${a.dash} ${CIRC - a.dash}`} strokeDashoffset={-a.offset}
                 onMouseEnter={() => setActive(a.key)} onMouseLeave={() => setActive(null)}>
                 <title>{`${a.label}: ${formatMoney(a.value)}`}</title>
@@ -81,7 +74,7 @@ export default function CategoryDonut({ budgets, balance, balanceType, onChangeT
         </div>
       </div>
 
-      <ul className="legend">
+      <ul className="legend" aria-label="By category">
         {segments.map((s) => (
           <li key={s.key} data-testid={`legend-${s.key}`}
             onMouseEnter={() => setActive(s.key)} onMouseLeave={() => setActive(null)}>
@@ -91,6 +84,6 @@ export default function CategoryDonut({ budgets, balance, balanceType, onChangeT
           </li>
         ))}
       </ul>
-    </section>
+    </div>
   );
 }

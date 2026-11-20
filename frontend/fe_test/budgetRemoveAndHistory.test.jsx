@@ -9,6 +9,10 @@ import { clearErrorLog } from '../src/utils/errorLog';
 import { ACCOUNTS, FSA001_2025, FSA001_2026, USER_ID } from './fixtures';
 import { SETUP_2026 } from './budgetFixtures';
 
+// These tests read the Graph view (the number beside the chart); the dashboard opens on
+// By category unless Graph was picked before, so start each test with Graph picked.
+beforeEach(() => { window.localStorage.setItem('carewise-spending-chart', JSON.stringify('graph')); });
+
 const AS_OF = '2026-10-16';
 const OPEN_2026 = { ...SETUP_2026, plan_year: { ...SETUP_2026.plan_year, editable: true } };
 const HISTORY_2025 = {
@@ -74,6 +78,12 @@ describe('Remove budget', () => {
     expect(api.deleteBudget).toHaveBeenCalledWith({ userId: USER_ID, budgetId: 'b-fsa001-dental', asOf: AS_OF });
     expect(await screen.findByText(/Removed the Dental budget\./)).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByTestId('setup-b-fsa001-dental')).not.toBeInTheDocument());
+    // the card turns into "Budget removed" with a red wave; Done brings the New budget form back
+    const done = screen.getByRole('region', { name: 'Budget removed' });
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-revealed', 'true');
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-palette', '#e5484d');
+    await user.click(within(done).getByRole('button', { name: 'Done' }));
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-revealed', 'false');
     expect(screen.getByRole('region', { name: 'New budget' })).toBeInTheDocument();
   });
 
@@ -165,7 +175,7 @@ describe('history plan years are read-only', () => {
       fetchDashboard: vi.fn(({ year }) => Promise.resolve(year === 2025 ? pastWithBudgets : FSA001_2026)),
     }} />);
     expect(await screen.findByRole('link', { name: 'Edit Dental budget' })).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: '2025' }));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Plan year' }), '2025');
     await waitFor(() => expect(screen.getByTestId('balance-spent')).toHaveTextContent('$1,840'));
     expect(screen.queryByRole('link', { name: /^Edit / })).not.toBeInTheDocument();
   });

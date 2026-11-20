@@ -33,7 +33,7 @@ describe('Budget setup page (Screen 2)', () => {
     expect(dental).toHaveTextContent('$300 of $400 · $100 left');
     expect(dental).toHaveTextContent('Alert at 75% ($300)');
     expect(dental).toHaveTextContent('Threshold reached');
-    expect(screen.getByRole('heading', { name: /Budgets 2026/ })).toHaveTextContent('2026-01-01 to 2026-12-31');
+    expect(screen.getByRole('heading', { name: /Budgets 2026/ })).toHaveTextContent('Jan 1 – Dec 31, 2026');
   });
 
   it('says so when every category already has a budget this year', async () => {
@@ -58,7 +58,7 @@ describe('Budget setup page (Screen 2)', () => {
     });
     open(api, `?user_id=${USER_ID}&account_id=FSA001&year=2025`);
     const form = await screen.findByRole('region', { name: 'New budget' });
-    expect(within(form).getByLabelText('Category')).toHaveValue('c-dental');
+    expect(within(form).getByRole('radio', { name: 'Dental' })).toBeChecked();
     await user.type(within(form).getByLabelText('Budget amount ($)'), '150');
     await user.clear(within(form).getByLabelText(/Alert threshold/));
     await user.type(within(form).getByLabelText(/Alert threshold/), '80');
@@ -72,11 +72,19 @@ describe('Budget setup page (Screen 2)', () => {
     const row = await screen.findByTestId('setup-budget-3f9c2a1b7e4d');
     expect(row).toHaveTextContent('$1,840 of $150 · $0 left');  // DASH-ADR-016
     expect(row).toHaveTextContent('Budget exceeded');
+    // the card turns into a confirmation (the wave), then "Set up another" brings the form back
+    const done = screen.getByRole('region', { name: 'Budget created' });
+    expect(within(done).getByRole('status')).toHaveTextContent('Saved the Dental budget: $150, alert at 80%.');
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-revealed', 'true');
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-palette', 'ocean');
+    await user.click(within(done).getByRole('button', { name: 'Set up another budget' }));
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-revealed', 'false');
     // the form starts over for the next budget and cannot resend Dental
     const next = screen.getByRole('region', { name: 'New budget' });
     expect(within(next).getByRole('button', { name: 'Create budget' })).toBeEnabled();
     expect(within(next).getByLabelText('Budget amount ($)')).toHaveValue(null);
-    expect(within(next).getByLabelText('Category')).toHaveValue('c-vision');
+    expect(within(next).getByRole('radio', { name: 'Vision' })).toBeChecked();
+    expect(within(next).queryByRole('radio', { name: 'Dental' })).not.toBeInTheDocument();
     expect(within(next).queryByRole('option', { name: 'Dental' })).not.toBeInTheDocument();
   });
 
@@ -113,6 +121,14 @@ describe('Budget setup page (Screen 2)', () => {
       userId: USER_ID, budgetId: 'b-fsa001-dental', amount: '500', threshold: '75', asOf: AS_OF });
     expect(await screen.findByText('Updated the Dental budget: $500, alert at 75%.')).toBeInTheDocument();
     expect(api.fetchBudgetSetup).toHaveBeenCalledTimes(2);   // reloaded after saving
+    // the same wave as creating: the card turns into "Budget updated"; Done brings New budget back
+    const done = screen.getByRole('region', { name: 'Budget updated' });
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-revealed', 'true');
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-palette', 'ocean');
+    expect(screen.queryByText('Updated the Dental budget: $500, alert at 75%.', { selector: '.saved' })).not.toBeInTheDocument();
+    await user.click(within(done).getByRole('button', { name: 'Done' }));
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-revealed', 'false');
+    expect(screen.getByRole('region', { name: 'New budget' })).toBeInTheDocument();
   });
 
   it('cancel leaves edit mode without saving', async () => {
@@ -281,5 +297,70 @@ describe('Budget setup form errors', () => {
     expect(alert).toHaveClass('setup__error');
     expect(alert).toHaveTextContent("Can't reach the CareWise server.");
     vi.restoreAllMocks();
+  });
+});
+
+describe('Budget setup extras (redesign)', () => {
+  const dentalOnly = { ...SETUP_2026, budgets: SETUP_2026.budgets.filter((b) => b.category === 'Dental') };
+
+  it('shows each budget\'s status and the total budgeted', async () => {
+    open(makeApi({ fetchBudgetSetup: vi.fn(() => Promise.resolve(SETUP_2026)) }));
+    const dental = await screen.findByTestId('setup-b-fsa001-dental');
+    expect(within(dental).getByText('Alert')).toHaveClass('cw-badge--alert');
+    const total = SETUP_2026.budgets.reduce((s, b) => s + b.amount, 0);
+    expect(screen.getByTestId('budgeted-total')).toHaveTextContent(
+      `$${total.toLocaleString('en-US')} budgeted in ${SETUP_2026.budgets.length} categories`);
+  });
+
+  it('"+ Add budget" on a category without one opens the form with it chosen', async () => {
+    open(makeApi({ fetchBudgetSetup: vi.fn(() => Promise.resolve(dentalOnly)) }));
+    const group = within(await screen.findByRole('group', { name: 'Categories without a budget' }));
+    expect(group.queryByText('Dental')).not.toBeInTheDocument();
+    await userEvent.click(group.getByRole('button', { name: 'Add a First aid budget' }));
+    const form = within(screen.getByRole('region', { name: 'New budget' }));
+    expect(form.getByRole('radio', { name: 'First aid' })).toBeChecked();
+    expect(form.getByRole('spinbutton', { name: 'Budget amount ($)' })).toHaveFocus();
+  });
+
+  it('a history year has no "+ Add budget"', async () => {
+    const past = { ...SETUP_2025, plan_year: { ...SETUP_2025.plan_year, editable: false } };
+    open(makeApi({ fetchBudgetSetup: vi.fn(() => Promise.resolve(past)) }));
+    await screen.findByRole('heading', { name: /Budgets 2025/ });
+    expect(screen.queryByRole('group', { name: 'Categories without a budget' })).not.toBeInTheDocument();
+  });
+});
+
+describe('New budget card (redesign + wave)', () => {
+  it('a category chip picks the category that is sent', async () => {
+    const user = userEvent.setup();
+    const api = makeApi();
+    open(api, `?user_id=${USER_ID}&account_id=FSA001&year=2025`);
+    const form = within(await screen.findByRole('region', { name: 'New budget' }));
+    await user.click(form.getByRole('radio', { name: 'Vision' }));
+    expect(form.getByRole('radio', { name: 'Vision' })).toBeChecked();
+    await user.type(form.getByLabelText('Budget amount ($)'), '90');
+    await user.click(form.getByRole('button', { name: 'Create budget' }));
+    expect(api.createBudget).toHaveBeenLastCalledWith(expect.objectContaining({ categoryId: 'c-vision', amount: '90' }));
+  });
+
+  it('the wave starts from the Create budget button and only after a create', async () => {
+    const user = userEvent.setup();
+    open(makeApi(), `?user_id=${USER_ID}&account_id=FSA001&year=2025`);
+    const form = within(await screen.findByRole('region', { name: 'New budget' }));
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-revealed', 'false');
+    await user.click(form.getByRole('button', { name: 'Create budget' }));            // nothing typed
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-revealed', 'false');
+  });
+
+  it('Edit on a budget while the confirmation shows brings the form back for it', async () => {
+    const user = userEvent.setup();
+    open(makeApi({ fetchBudgetSetup: vi.fn(() => Promise.resolve({ ...SETUP_2026, budgets: SETUP_2026.budgets.slice(0, 1) })) }));
+    const form = within(await screen.findByRole('region', { name: 'New budget' }));
+    await user.type(form.getByLabelText('Budget amount ($)'), '50');
+    await user.click(form.getByRole('button', { name: 'Create budget' }));
+    await screen.findByRole('region', { name: 'Budget created' });
+    await user.click(screen.getByRole('button', { name: 'Edit Dental budget' }));
+    expect(screen.getByTestId('distortion-wave')).toHaveAttribute('data-revealed', 'false');
+    expect(screen.getByRole('region', { name: 'Edit Dental budget' })).toBeInTheDocument();
   });
 });

@@ -2,9 +2,10 @@
 
 Fetches transactions, then asks the entity that owns the rule to calculate.
 """
+from datetime import date
 from decimal import Decimal
 
-from .models import CategoryBudget, PlanYear
+from .models import CategoryBudget, PlanYear, Transaction
 from .repositories import TransactionRepository
 
 
@@ -23,3 +24,14 @@ class SpendingService:
             budget.account_id, budget.start_date, budget.end_date,
             budget.category.category_id)
         return budget.calculate_amount_spent(found)
+
+    def get_plan_year_transactions(self, account_id: str, plan_year: PlanYear,
+                                   as_of: date) -> list[Transaction]:
+        """The plan year's transactions up to as_of, oldest first (the spending chart).
+        Nothing after as_of is returned: the chart shows only what has happened."""
+        end = min(plan_year.end_date, as_of)
+        if end < plan_year.start_date:
+            return []
+        found = self._transactions.find_for_period(account_id, plan_year.start_date, end)
+        return sorted((t for t in found if t.account_id == account_id),
+                      key=lambda t: (t.transaction_date, t.transaction_id))

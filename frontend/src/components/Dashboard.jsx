@@ -1,17 +1,33 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { fetchAccounts, fetchDashboard } from '../api/dashboardApi';
 import { budgetSetupHref, dashboardHref, productsHref, replaceUrl } from '../routes';
+import { buildAlerts } from '../utils/alerts';
+import { formatRange, todayIso } from '../utils/dates';
 import { friendlyMessage } from '../utils/errorLog';
+import { rememberUser } from '../utils/session';
+import usePersistentState from '../utils/usePersistentState';
 import AccountSelector from './AccountSelector';
-import BalanceBars from './BalanceBars';
+import AlertList from './AlertList';
 import BudgetList from './BudgetList';
-import CategoryDonut from './CategoryDonut';
 import DeadlineNotice from './DeadlineNotice';
+import DeadlineRail from './DeadlineRail';
+import Icon from './Icon';
 import OverLimitNotice from './OverLimitNotice';
+import PlanYearSelect from './PlanYearSelect';
+import Popover from './Popover';
 import Sidebar from './Sidebar';
-import YearSelector from './YearSelector';
+import SpendingPanel from './SpendingPanel';
+import TopBar from './TopBar';
 
 const DEFAULT_API = { fetchAccounts, fetchDashboard };
+
+// "Today" on the spending chart: as_of (test date) or the real date. A plan year that has
+// ended is drawn in full, without the Today line.
+function chartToday(asOf, planYear) {
+  const now = todayIso(asOf);
+  const end = `${planYear}-12-31`;
+  return now > end ? { today: end, showToday: false } : { today: now, showToday: true };
+}
 
 // Dashboard (view, Screen 1): everything for the slice is on this one page (lim_a1_v3 rule).
 // Owns selectedYear and balanceType; every number comes from the backend.
@@ -30,6 +46,10 @@ export default function Dashboard({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  // Deadline panel: open/closed and its width are kept for next time.
+  const [railOpen, setRailOpen] = usePersistentState('carewise-deadline-open', true);
+  const [railWidth, setRailWidth] = usePersistentState('carewise-deadline-width', 320);
+  const railToggle = useRef(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,6 +82,7 @@ export default function Dashboard({
       .then((d) => {
         if (cancelled) return;
         setData(d);
+        rememberUser(d.user);                     // the sidebar shows the name on every page
         if (year === null) setCurrentYear(d.plan_year);
       })
       .catch((e) => { if (!cancelled) setError(e); })
@@ -79,65 +100,119 @@ export default function Dashboard({
 
   const retry = useCallback(() => setAttempt((n) => n + 1), []);
 
+  const shown = data && !error ? data : null;
+  const isCurrentYear = shown?.plan_year != null && shown.plan_year === currentYear;
+  const setupHref = shown ? budgetSetupHref({ userId, accountId, year: shown.plan_year }, search) : null;
+  const toProducts = (b) => productsHref({ userId, accountId, budgetId: b.budget_id }, search);
+  const alerts = buildAlerts(shown);
+  const railShown = Boolean(railOpen && shown?.balance && shown.plan_dates);
+
   return (
     <div className="app">
-      <Sidebar active="dashboard" search={search} accountId={accountId} />
-      <main className="dashboard">
-        <header className="dashboard__header">
-          <div>
-            <h1>Dashboard</h1>
-            <p className="muted">FSA balance and category budgets</p>
-            {data?.user?.name && (
-              <p className="dashboard__welcome" data-testid="welcome">
-                Welcome back, {data.user.name.split(' ')[0]}!
+      <Sidebar active="dashboard" search={search} accountId={accountId} userId={userId} />
+      <div className="app__body">
+      <TopBar icon="dashboard" title="Dashboard">
+        <button type="button" ref={railToggle} className="cw-iconbtn" aria-pressed={railOpen}
+          aria-label="Deadline panel" title={railOpen ? 'Hide deadline panel' : 'Show deadline panel'}
+          onClick={() => setRailOpen((o) => !o)}>
+          <Icon name="deadline" />
+        </button>
+        <Popover icon="bell" title="Alerts" dot={alerts.length > 0}
+          label={alerts.length ? `Alerts: ${alerts.length}` : 'Alerts: none'}>
+          <AlertList alerts={alerts} empty="No alerts. Every budget is under its alert threshold." />
+        </Popover>
+      </TopBar>
+      <div className="page">
+        <main className="dashboard">
+          <header className="dashboard__header">
+            <div className="dashboard__heading">
+              {/* The page title greets the person by first name (just "Welcome back!" until known) */}
+              {data?.user?.name ? (
+                <h1 data-testid="welcome">Welcome back, {data.user.name.split(' ')[0]}!</h1>
+              ) : (
+                <h1>Welcome back!</h1>
+              )}
+              <p className="muted">
+                FSA balance and category budgets
+                {shown?.plan_dates && (
+                  <span className="dashboard__dates" data-testid="plan-dates">
+                    {' · '}{formatRange(shown.plan_dates.start, shown.plan_dates.end)}
+                  </span>
+                )}
               </p>
-            )}
-          </div>
-          <AccountSelector accounts={accounts} selectedId={accountId} onSelect={selectAccount} />
-        </header>
-
-        {/* FR-03 / FR-04: the notice sits above the dashboard content */}
-        <DeadlineNotice message={error ? null : data?.deadline_notice} />
-        {/* Gap G1: spending above the plan-year total, right below the deadline notice */}
-        <OverLimitNotice messages={error ? null : data?.over_limit_notices} />
-
-        {error && (
-          <div className="error" role="status">
-            <span>{friendlyMessage(error)}</span>
-            <button type="button" onClick={retry}>Retry</button>
-          </div>
-        )}
-        {loading && !error && <p className="loading" role="status">Loading…</p>}
-
-        {data && !error && (
-          <>
-            <BalanceBars balance={data.balance}
-              showingSpent={balanceType === 'spent'} onShowSpent={() => setBalanceType('spent')} />
-            {data.balance && (
-              <div className="panels">
-                <CategoryDonut budgets={data.budgets} balance={data.balance}
-                  balanceType={balanceType} onChangeType={setBalanceType} />
-                <BudgetList budgets={data.budgets} planYear={data.plan_year}
-                  balanceType={balanceType} onChangeType={setBalanceType}
-                  setupHref={budgetSetupHref({ userId, accountId, year: data.plan_year }, search)}
-                  editHref={data.plan_year === currentYear   // history years are read-only
-                    ? (b) => budgetSetupHref(
-                      { userId, accountId, year: data.plan_year, budgetId: b.budget_id }, search)
-                    : null}
-                  productsHref={balanceType === 'remaining' && data.plan_year === currentYear
-                    ? (b) => productsHref({ userId, accountId, budgetId: b.budget_id }, search)
-                    : null}
-                  categoryHref={balanceType === 'remaining' && data.plan_year === currentYear
-                    ? (b) => productsHref({ userId, accountId, budgetId: b.budget_id }, search)
-                    : null} />
+              <div className="dashboard__pickers">
+                <AccountSelector accounts={accounts} selectedId={accountId} onSelect={selectAccount} />
+                {shown && (
+                  <PlanYearSelect currentYear={currentYear}
+                    historyYears={(shown.history ?? []).map((h) => h.year)}
+                    selectedYear={year ?? shown.plan_year} onSelect={setYear} />
+                )}
               </div>
-            )}
-            <YearSelector currentYear={currentYear}
-              historyYears={(data.history ?? []).map((h) => h.year)}
-              selectedYear={year ?? data.plan_year} onSelect={setYear} />
-          </>
+            </div>
+            <div className="dashboard__actions">
+              {setupHref && (
+                <>
+                  {isCurrentYear ? (
+                    <>
+                      <a className="cw-btn" href={setupHref}><Icon name="pencil" />Edit budgets</a>
+                      <a className="cw-btn cw-btn--primary" href={setupHref}><Icon name="plus" />New budget</a>
+                    </>
+                  ) : (   // history years are read-only
+                    <a className="cw-btn" href={setupHref}><Icon name="budget" />View budgets</a>
+                  )}
+                </>
+              )}
+            </div>
+          </header>
+
+          {/* FR-03 / FR-04: the notice sits above the dashboard content. While the Deadline
+              panel is beside the content it says the same thing, so on wide screens the
+              banner steps aside; a grace-period notice (about an older year) always shows. */}
+          <div className="deadline-slot" data-testid="deadline-slot"
+            data-rail-open={railShown && !shown.grace_balance ? 'true' : 'false'}>
+            <DeadlineNotice message={error ? null : data?.deadline_notice} />
+          </div>
+          {/* Gap G1: spending above the plan-year total, right below the deadline notice */}
+          <OverLimitNotice messages={error ? null : data?.over_limit_notices} />
+
+          {error && (
+            <div className="error" role="status">
+              <span>{friendlyMessage(error)}</span>
+              <button type="button" onClick={retry}>Retry</button>
+            </div>
+          )}
+          {loading && !error && <p className="loading" role="status">Loading…</p>}
+
+          {shown && (shown.balance ? (
+            // Spending card and Category budgets side by side (stacked when the page is narrow)
+            <div className="panels dashboard-panels">
+              <SpendingPanel balance={shown.balance} budgets={shown.budgets}
+                transactions={shown.transactions} planYear={shown.plan_year}
+                balanceType={balanceType} onChangeType={setBalanceType}
+                {...chartToday(asOf, shown.plan_year)} />
+              <BudgetList budgets={shown.budgets} planYear={shown.plan_year}
+                balance={shown.balance} transactions={shown.transactions}
+                balanceType={balanceType} onChangeType={setBalanceType}
+                setupHref={setupHref}
+                editHref={isCurrentYear   // history years are read-only
+                  ? (b) => budgetSetupHref(
+                    { userId, accountId, year: shown.plan_year, budgetId: b.budget_id }, search)
+                  : null}
+                productsHref={balanceType === 'remaining' && isCurrentYear ? toProducts : null}
+                categoryHref={balanceType === 'remaining' && isCurrentYear ? toProducts : null} />
+            </div>
+          ) : (
+            <p className="empty" role="status">No plan year is active for this account.</p>
+          ))}
+        </main>
+        {shown && railOpen && (
+          <DeadlineRail data={shown} isCurrentYear={isCurrentYear} today={todayIso(asOf)}
+            alerts={alerts} productsHref={toProducts} setupHref={isCurrentYear ? setupHref : null}
+            width={railWidth} onResize={setRailWidth}
+            onClose={() => { setRailOpen(false); railToggle.current?.focus(); }} />
         )}
-      </main>
+      </div>
+      </div>
     </div>
   );
 }

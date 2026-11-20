@@ -10,7 +10,7 @@ from typing import Callable, Protocol
 
 from carewise.domain.models import (
     AccountNotFoundError, BalanceType, CategoryBudget, DeadlineNotification, FSAAccount,
-    PlanYear, PlanYearNotFoundError,
+    PlanYear, PlanYearNotFoundError, Transaction,
 )
 from carewise.domain.repositories import FSARepository
 from carewise.domain.spending_service import SpendingService
@@ -28,6 +28,9 @@ class Dashboard(Protocol):
 
     def show_budgets(self, budgets: list[CategoryBudget],
                      amounts_spent: dict[str, Decimal]) -> None: ...
+
+    def show_transactions(self, plan_year: PlanYear,
+                          transactions: list[Transaction]) -> None: ...
 
     def show_history(self, plan_years: list[PlanYear],
                      amounts_spent: dict[str, Decimal]) -> None: ...
@@ -57,6 +60,8 @@ class DashboardController:
         if plan_year is not None:
             self._view.show_balance(plan_year, spent[plan_year.plan_year_id], balance_type)
             self._show_budgets(plan_year)
+            self._view.show_transactions(plan_year, self._spending.get_plan_year_transactions(
+                account.account_id, plan_year, today))
         if grace_year is not None and grace_year is not plan_year:
             # G4: the ended year's money stays visible until its grace period ends
             self._view.show_grace_balance(grace_year, spent[grace_year.plan_year_id])
