@@ -45,6 +45,18 @@ describe('productsApi', () => {
     expect(options.method).toBe('DELETE');
   });
 
+  it('sends the test-only as_of on every write when there is one', async () => {
+    const fetchMock = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
+    vi.stubGlobal('fetch', fetchMock);
+    const ids = { userId: 'u1', accountId: 'FSA001', budgetId: 'b-1', productId: 'p-1', asOf: '2027-01-05' };
+    await addPlannedPurchase({ ...ids, quantity: 1 });
+    await changePlannedQuantity({ ...ids, quantity: 2 });
+    await removePlannedPurchase(ids);
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).as_of).toBe('2027-01-05');
+    expect(JSON.parse(fetchMock.mock.calls[1][1].body).as_of).toBe('2027-01-05');
+    expect(fetchMock.mock.calls[2][0]).toContain('as_of=2027-01-05');
+  });
+
   it('POSTs a planned purchase as JSON', async () => {
     const fetchMock = vi.fn(() => Promise.resolve({ ok: true, json: () => Promise.resolve({}) }));
     vi.stubGlobal('fetch', fetchMock);

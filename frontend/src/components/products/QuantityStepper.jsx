@@ -1,6 +1,9 @@
 import { useEffect, useState } from 'react';
 
-// − [ n ] + with a box you can type in (FR-14, FR-16), never below 1.
+/** Most of one product a plan can hold; the backend enforces the same limit (MAX_QUANTITY). */
+export const MAX_QUANTITY = 99;
+
+// − [ n ] + with a box you can type in (FR-14, FR-16), always between 1 and MAX_QUANTITY.
 // To drop a planned product the plan row's × removes it (domain rule: "Remove the
 // purchase instead").
 // - live: every valid keystroke is reported (a draft quantity, nothing is saved yet).
@@ -15,15 +18,15 @@ export default function QuantityStepper({ name, value, onChange, live = false, d
 
   const commit = () => {
     const n = parse(text);
-    if (!(n >= 1)) { setText(String(value)); return; }
+    if (!(n >= 1 && n <= MAX_QUANTITY)) { setText(String(value)); return; }
     if (n !== value) onChange(n);
   };
 
   const type = (raw) => {
-    const digits = raw.replace(/\D/g, '').slice(0, 3);
+    const digits = raw.replace(/\D/g, '').slice(0, 2);       // at most 99
     setText(digits);
     const n = parse(digits);
-    if (live && n >= 1) onChange(n);
+    if (live && n >= 1 && n <= MAX_QUANTITY) onChange(n);
   };
 
   return (
@@ -36,7 +39,7 @@ export default function QuantityStepper({ name, value, onChange, live = false, d
         onBlur={commit}
         onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} />
       <button type="button" onClick={() => onChange(value + 1)}
-        disabled={disabled} aria-label={`Increase quantity of ${name}`}>+</button>
+        disabled={disabled || value >= MAX_QUANTITY} aria-label={`Increase quantity of ${name}`}>+</button>
     </div>
   );
 }

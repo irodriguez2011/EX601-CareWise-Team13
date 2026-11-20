@@ -10,8 +10,9 @@ presentation/api.py mounts this router with one line; everything else lives here
                                                              remove it from the plan
 
 Errors use the same codes as the dashboard: 403 not this user's account, 404 unknown
-account or budget or a product not in the plan, 400 a domain rule refused the change
-(not eligible, quantity < 1).
+account or budget or a product not in the plan, 400 a rule refused the change (not
+eligible, quantity < 1 or > 99, product from another category, plan year has ended).
+Writes take an optional as_of (the date treated as today), like GET /budgets.
 """
 from __future__ import annotations
 
@@ -39,6 +40,7 @@ class AddPlannedPurchase(BaseModel):
     budget_id: str
     product_id: str
     quantity: int
+    as_of: date | None = None        # test-only "today", as on the other endpoints
 
 
 class ChangeQuantity(BaseModel):
@@ -46,6 +48,7 @@ class ChangeQuantity(BaseModel):
     account_id: str
     budget_id: str
     quantity: int
+    as_of: date | None = None
 
 
 def _reply(action: Callable[..., dict], *args) -> dict:
@@ -61,10 +64,11 @@ def _reply(action: Callable[..., dict], *args) -> dict:
 
 def build_products_router(accounts: FSARepository, spending: SpendingService,
                           products: ProductRepository | None = None,
-                          plans: PlannedPurchaseStore | None = None) -> APIRouter:
+                          plans: PlannedPurchaseStore | None = None,
+                          today=date.today) -> APIRouter:
     controller = ProductPageController(
         accounts, products or JsonProductRepository(DEFAULT_CATALOG),
-        plans or InMemoryPlannedPurchaseStore(), spending)
+        plans or InMemoryPlannedPurchaseStore(), spending, today=today)
     router = APIRouter(prefix="/api/products")
 
     @router.get("/budgets")
@@ -78,15 +82,17 @@ def build_products_router(accounts: FSARepository, spending: SpendingService,
     @router.post("/planned-purchases")
     def add_planned_purchase(body: AddPlannedPurchase):
         return _reply(controller.add_product, body.user_id, body.account_id, body.budget_id,
-                      body.product_id, body.quantity)
+                      body.product_id, body.quantity, body.as_of)
 
     @router.put("/planned-purchases/{product_id}")
     def change_planned_quantity(product_id: str, body: ChangeQuantity):
         return _reply(controller.change_quantity, body.user_id, body.account_id,
-                      body.budget_id, product_id, body.quantity)
+                      body.budget_id, product_id, body.quantity, body.as_of)
 
     @router.delete("/planned-purchases/{product_id}")
-    def remove_planned_purchase(product_id: str, user_id: str, account_id: str, budget_id: str):
-        return _reply(controller.remove_product, user_id, account_id, budget_id, product_id)
+    def remove_planned_purchase(product_id: str, user_id: str, account_id: str, budget_id: str,
+                                as_of: date | None = None):
+        return _reply(controller.remove_product, user_id, account_id, budget_id, product_id,
+                      as_of)
 
     return router

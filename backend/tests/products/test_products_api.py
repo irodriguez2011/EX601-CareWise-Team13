@@ -3,6 +3,8 @@
 Each test builds its own app with a fresh plan store, so tests never share a plan.
 One test checks the real app (presentation/api.py) mounts the router.
 """
+from datetime import date
+
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -20,7 +22,8 @@ DENTAL = {"user_id": OWNER, "account_id": "FSA001", "budget_id": "b-fsa001-denta
 def client():
     app = FastAPI()
     app.include_router(build_products_router(main_api.accounts, main_api.spending,
-                                             plans=InMemoryPlannedPurchaseStore()))
+                                             plans=InMemoryPlannedPurchaseStore(),
+                                             today=lambda: date(2026, 11, 17)))
     return TestClient(app)
 
 
@@ -206,3 +209,35 @@ def test_main_app_allows_put_and_delete_from_the_dev_server():
             "Origin": "http://localhost:5173", "Access-Control-Request-Method": method})
         assert reply.status_code == 200
         assert method in reply.headers["access-control-allow-methods"]
+
+
+# ---- the three planning rules, over HTTP (all 400, nothing saved) ---------------------
+
+def test_vision_product_into_dental_budget_is_400(client):
+    reply = add(client, "p-reading-glasses", 1)
+    assert reply.status_code == 400
+    assert reply.json()["detail"] == ("Reading glasses is a Vision product. "
+                                      "It can't be added to a Dental budget.")
+    assert client.get("/api/products/page", params=DENTAL).json()["planned_purchases"] == []
+
+
+def test_adding_to_a_2023_budget_is_400(client):
+    reply = add(client, "p-night-guard", 1, budget_id="b-fsa001-2023-dental")
+    assert reply.status_code == 400
+    assert "The 2023 plan year ended on Dec 31, 2023" in reply.json()["detail"]
+
+
+def test_as_of_after_the_year_closes_it_for_put_and_delete(client):
+    add(client, "p-night-guard", 2)
+    late = {"as_of": "2027-01-05"}
+    assert change(client, "p-night-guard", 3, **late).status_code == 400
+    assert remove(client, "p-night-guard", **late).status_code == 400
+    plan = client.get("/api/products/page", params=DENTAL).json()["planned_purchases"]
+    assert plan[0]["quantity"] == 2
+
+
+@pytest.mark.parametrize("quantity", [100, 1_000_000])
+def test_more_than_99_is_400(client, quantity):
+    reply = add(client, "p-night-guard", quantity)
+    assert reply.status_code == 400
+    assert reply.json()["detail"] == "You can plan at most 99 of one product."

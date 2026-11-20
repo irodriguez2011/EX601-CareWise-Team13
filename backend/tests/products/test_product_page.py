@@ -10,12 +10,12 @@ import pytest
 
 from carewise.budget.repositories import InMemoryFSARepository
 from carewise.domain.models import (
-    AccountNotFoundError, CategoryBudget, FSAAccount, PlanYear, Transaction,
+    AccountNotFoundError, CategoryBudget, FSAAccount, PlanYear, PlanYearClosedError, Transaction,
 )
 from carewise.domain.repositories import TransactionRepository
 from carewise.domain.spending_service import SpendingService
 from carewise.products.page import (
-    BudgetNotFoundError, PlannedPurchaseNotFoundError, ProductPageController,
+    MAX_QUANTITY, BudgetNotFoundError, PlannedPurchaseNotFoundError, ProductPageController,
 )
 from carewise.products.repositories import (
     InMemoryPlannedPurchaseStore, InMemoryProductRepository,
@@ -24,6 +24,7 @@ from carewise.products.repositories import (
 from .conftest import CATALOG_ROWS, DENTAL, VISION
 
 OWNER = "u00122344"
+TODAY = lambda: date(2026, 6, 1)     # fixed "today" inside the 2026 plan year
 OTHER_USER = "u00456781"
 
 
@@ -57,7 +58,7 @@ def page(plans):
     spent = [Transaction("t1", "FSA001", "c-dental", Decimal("30.00"), date(2026, 3, 1))]
     return ProductPageController(InMemoryFSARepository([make_account()]),
                                  InMemoryProductRepository(CATALOG_ROWS), plans,
-                                 SpendingService(FakeTransactions(spent)))
+                                 SpendingService(FakeTransactions(spent)), today=TODAY)
 
 
 # ---- FR-11: products for the budget's category ---------------------------------
@@ -288,3 +289,77 @@ def test_another_user_cannot_change_or_remove(page, plans):
     with pytest.raises(PermissionError):
         page.remove_product(OTHER_USER, "FSA001", "b-dental", "p-floss")
     assert plans.load("b-dental") == [("p-floss", 2)]
+
+
+# ---- Rule 1: a budget only plans products of its own category -------------------------
+
+def test_a_product_from_another_category_is_refused_and_saves_nothing(page, plans):
+    with pytest.raises(ValueError, match="Contact lens solution is a Vision product. "
+                                         "It can't be added to a Dental budget."):
+        page.add_product(OWNER, "FSA001", "b-dental", "p-lens", 1)
+    assert plans.load("b-dental") == []
+
+
+def test_a_product_of_the_same_category_is_still_accepted(page, plans):
+    page.add_product(OWNER, "FSA001", "b-vision", "p-lens", 1)
+    assert plans.load("b-vision") == [("p-lens", 1)]
+
+
+# ---- Rule 2: a plan year that has ended can't be changed ------------------------------
+
+def _closed_page(plans, today):
+    return ProductPageController(InMemoryFSARepository([make_account()]),
+                                 InMemoryProductRepository(CATALOG_ROWS), plans,
+                                 SpendingService(FakeTransactions([])), today=lambda: today)
+
+
+def test_last_day_of_the_plan_year_is_still_open(plans):
+    _closed_page(plans, date(2026, 12, 31)).add_product(OWNER, "FSA001", "b-dental", "p-floss", 1)
+    assert plans.load("b-dental") == [("p-floss", 1)]
+
+
+def test_after_the_plan_year_ends_add_change_and_remove_are_refused(plans):
+    plans.save("b-dental", [("p-floss", 2)])                 # planned while the year was open
+    page = _closed_page(plans, date(2027, 1, 1))
+    for action in (lambda: page.add_product(OWNER, "FSA001", "b-dental", "p-brush", 1),
+                   lambda: page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", 3),
+                   lambda: page.remove_product(OWNER, "FSA001", "b-dental", "p-floss")):
+        with pytest.raises(PlanYearClosedError, match="The 2026 plan year ended on Dec 31, 2026"):
+            action()
+    assert plans.load("b-dental") == [("p-floss", 2)]        # history stays as it was
+
+
+def test_a_closed_year_can_still_be_viewed(plans):
+    plans.save("b-dental", [("p-floss", 2)])
+    data = _closed_page(plans, date(2027, 1, 1)).open_page(OWNER, "FSA001", "b-dental")
+    assert data["planned_purchases"][0]["quantity"] == 2
+
+
+def test_as_of_overrides_today_for_demo_dates(page, plans):
+    # page's today is 2026-06-01 (open), but the request says it is 2027-02-01
+    with pytest.raises(PlanYearClosedError):
+        page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 1, as_of=date(2027, 2, 1))
+
+
+# ---- Rule 3: at most 99 of one product ------------------------------------------------
+
+def test_99_is_allowed_100_is_not(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", MAX_QUANTITY)
+    assert MAX_QUANTITY == 99
+    with pytest.raises(ValueError, match="You can plan at most 99 of one product."):
+        page.change_quantity(OWNER, "FSA001", "b-dental", "p-floss", 100)
+    assert plans.load("b-dental") == [("p-floss", 99)]
+
+
+def test_the_merged_total_counts_toward_the_limit(page, plans):
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 90)
+    with pytest.raises(ValueError, match="at most 99"):
+        page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 10)   # 90 + 10 = 100
+    page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 9)        # 90 + 9 = 99 is fine
+    assert plans.load("b-dental") == [("p-floss", 99)]
+
+
+def test_a_single_add_over_the_limit_is_refused(page, plans):
+    with pytest.raises(ValueError, match="at most 99"):
+        page.add_product(OWNER, "FSA001", "b-dental", "p-floss", 1_000_000)
+    assert plans.load("b-dental") == []

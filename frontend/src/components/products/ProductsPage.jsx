@@ -6,6 +6,7 @@ import { ROUTES, buildHref, dashboardHref, replaceUrl } from '../../routes';
 import { friendlyMessage } from '../../utils/errorLog';
 import Sidebar from '../Sidebar';
 import YearSelector from '../YearSelector';
+import { MAX_QUANTITY } from './QuantityStepper';
 import BudgetPicker from './BudgetPicker';
 import BudgetSummary from './BudgetSummary';
 import PlanPanel from './PlanPanel';
@@ -107,7 +108,7 @@ export default function ProductsPage({
   }, [navigate, search]);
 
   const setQuantity = useCallback((productId, value) => {
-    setQuantities((q) => ({ ...q, [productId]: Math.max(1, value) }));
+    setQuantities((q) => ({ ...q, [productId]: Math.min(MAX_QUANTITY, Math.max(1, value)) }));
   }, []);
 
   // One save at a time per product: shows it as busy, keeps the page the backend returns,
@@ -136,7 +137,8 @@ export default function ProductsPage({
     }
   }, [api, userId, accountId, budgetId]);
 
-  const ids = { userId, accountId, budgetId };
+  // asOf (the test-only "today") lets the backend tell whether the plan year has ended.
+  const ids = asOf ? { userId, accountId, budgetId, asOf } : { userId, accountId, budgetId };
 
   // Adding a product already in the plan adds on top of it, quietly: the card's
   // "In your plan × n" and the plan row already show the new number.
@@ -147,7 +149,7 @@ export default function ProductsPage({
       { quiet: alreadyPlanned });
     if (ok) setQuantities((q) => ({ ...q, [productId]: 1 }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, save, userId, accountId, budgetId, quantities, data]);
+  }, [api, save, userId, accountId, budgetId, asOf, quantities, data]);
 
   const changePlanned = useCallback((productId, quantity) => {
     if (quantity < 1) return;
@@ -155,12 +157,12 @@ export default function ProductsPage({
     save(productId, () => api.changePlannedQuantity({ ...ids, productId, quantity }),
       { planRow: true, quiet: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, save, userId, accountId, budgetId]);
+  }, [api, save, userId, accountId, budgetId, asOf]);
 
   const remove = useCallback((productId) => {
     save(productId, () => api.removePlannedPurchase({ ...ids, productId }), { planRow: true });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, save, userId, accountId, budgetId]);
+  }, [api, save, userId, accountId, budgetId, asOf]);
 
   // Plan years: an entry with current === false is an earlier year (older lists had no flag).
   const isCurrent = (b) => b.current !== false;

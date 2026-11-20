@@ -137,7 +137,7 @@ describe('Products page (Screen 3, MVP: FR-11, FR-14, FR-15)', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add 2 Cold sore treatment to budget' }));
     expect(api.addPlannedPurchase).toHaveBeenCalledWith({
       userId: 'u00122344', accountId: 'FSA001', budgetId: 'b-fsa001-dental',
-      productId: 'p-cold-sore', quantity: 2,
+      productId: 'p-cold-sore', quantity: 2, asOf: '2026-11-17',
     });
     expect(await screen.findByText('Added Cold sore treatment × 2 to this budget.')).toBeInTheDocument();
     expect(screen.getByTestId('left-after-plan')).toHaveTextContent('$6.05');
@@ -287,7 +287,7 @@ describe('Budget picker', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Add 1 Reading glasses to budget' }));
     expect(api.addPlannedPurchase).toHaveBeenCalledWith({
       userId: 'u00122344', accountId: 'FSA001', budgetId: 'b-fsa001-vision',
-      productId: 'p-reading-glasses', quantity: 1,
+      productId: 'p-reading-glasses', quantity: 1, asOf: '2026-11-17',
     });
   });
 
@@ -437,7 +437,7 @@ describe('Products page: change or remove a planned product in the plan panel (F
     await userEvent.click(within(plan()).getByRole('button', { name: 'Increase quantity of Dental night guard' }));
     expect(api.changePlannedQuantity).toHaveBeenCalledWith({
       userId: 'u00122344', accountId: 'FSA001', budgetId: 'b-fsa001-dental',
-      productId: 'p-night-guard', quantity: 2,
+      productId: 'p-night-guard', quantity: 2, asOf: '2026-11-17',
     });
     expect(api.addPlannedPurchase).not.toHaveBeenCalled();
     expect(await screen.findByText('✓ In your plan × 2')).toBeInTheDocument();  // the card follows
@@ -502,7 +502,7 @@ describe('Products page: change or remove a planned product in the plan panel (F
     await screen.findByRole('region', { name: 'Planned purchases' });
     await userEvent.click(within(plan()).getByRole('button', { name: 'Remove Dental night guard from plan' }));
     expect(api.removePlannedPurchase).toHaveBeenCalledWith({
-      userId: 'u00122344', accountId: 'FSA001', budgetId: 'b-fsa001-dental', productId: 'p-night-guard',
+      userId: 'u00122344', accountId: 'FSA001', budgetId: 'b-fsa001-dental', productId: 'p-night-guard', asOf: '2026-11-17',
     });
     expect(await screen.findByText('Removed Dental night guard from this budget.')).toBeInTheDocument();
     expect(within(plan()).queryByText('Dental night guard')).not.toBeInTheDocument();
@@ -520,5 +520,29 @@ describe('Products page: change or remove a planned product in the plan panel (F
     expect(screen.queryByRole('textbox')).not.toBeInTheDocument();
     expect(within(plan()).queryByRole('button')).not.toBeInTheDocument();
     expect(within(plan()).getByText('$39.99 × 1')).toBeInTheDocument();
+  });
+});
+
+describe('Products page: at most 99 of one product (rule 3)', () => {
+  it('the quantity box stops at 99: + is disabled and a third digit is ignored', async () => {
+    renderPage();
+    const list = await screen.findByRole('region', { name: 'Eligible products' });
+    const box = within(list).getByTestId('qty-p-cold-sore');
+    await userEvent.clear(box);
+    await userEvent.type(box, '150');
+    expect(box).toHaveValue('15');
+    await userEvent.clear(box);
+    await userEvent.type(box, '99');
+    expect(within(list).getByRole('button', { name: 'Increase quantity of Cold sore treatment' })).toBeDisabled();
+  });
+
+  it('the backend refusal (category, closed year, over 99) shows its own words on the card', async () => {
+    renderPage(makeApi({
+      addPlannedPurchase: vi.fn(() => Promise.reject(new ApiError(400,
+        'The 2026 plan year ended on Dec 31, 2026. Plans can only be changed for the current plan year.'))),
+    }));
+    await screen.findByRole('region', { name: 'Eligible products' });
+    await userEvent.click(screen.getByRole('button', { name: 'Add 1 Cold sore treatment to budget' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The 2026 plan year ended on Dec 31, 2026.');
   });
 });
