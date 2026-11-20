@@ -2,9 +2,12 @@
 and turns it into plain data for the API (and so for the React page)."""
 from decimal import Decimal
 
+from carewise.budget.controller import SPENDING_CATEGORIES
 from carewise.domain.models import (
-    BalanceType, CategoryBudget, DeadlineNotification, PlanYear, over_limit_message,
+    BalanceType, CategoryBudget, DeadlineNotification, PlanYear, Transaction, over_limit_message,
 )
+
+_CATEGORY_NAMES = {c.category_id: c.category_name for c in SPENDING_CATEGORIES}
 
 
 def _money(value: Decimal) -> float:
@@ -14,9 +17,9 @@ def _money(value: Decimal) -> float:
 class DashboardViewModel:
     def __init__(self) -> None:
         self._data: dict = {
-            "plan_year": None, "balance": None, "balance_type": None,
+            "plan_year": None, "plan_dates": None, "balance": None, "balance_type": None,
             "grace_balance": None, "deadline_notice": None, "over_limit_notices": [],
-            "budgets": [], "history": [],
+            "budgets": [], "history": [], "transactions": [],
         }
 
     def _note_over_limit(self, plan_year: PlanYear, amount_spent: Decimal) -> None:
@@ -30,6 +33,8 @@ class DashboardViewModel:
     def show_balance(self, plan_year: PlanYear, amount_spent: Decimal,
                      balance_type: BalanceType) -> None:
         self._data["plan_year"] = plan_year.year
+        self._data["plan_dates"] = {"start": plan_year.start_date.isoformat(),
+                                    "end": plan_year.end_date.isoformat()}
         self._data["balance_type"] = balance_type.value
         self._data["balance"] = {
             "total": _money(plan_year.total_amount),
@@ -61,6 +66,17 @@ class DashboardViewModel:
                 "over_by": _money(b.over_budget_amount(amounts_spent[b.budget_id])),
             }
             for b in budgets
+        ]
+
+    def show_transactions(self, plan_year: PlanYear, transactions: list[Transaction]) -> None:
+        """Date, amount and category of each transaction so far (the spending chart).
+        Budgeted categories use the budget's name; the rest use the category list."""
+        names = {**_CATEGORY_NAMES,
+                 **{b.category.category_id: b.category.category_name for b in plan_year.budgets}}
+        self._data["transactions"] = [
+            {"date": t.transaction_date.isoformat(), "amount": _money(t.amount),
+             "category": names.get(t.category_id, "Other")}
+            for t in transactions
         ]
 
     def show_history(self, plan_years: list[PlanYear],

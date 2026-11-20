@@ -30,6 +30,17 @@ export const FSA001_2026 = {
     { year: 2024, total: 2000, spent: 1975, remaining: 25 },
     { year: 2023, total: 1800, spent: 1800, remaining: 0 },
   ],
+  // Maria's 2026 transactions as /api/dashboard sends them (oldest first, up to as_of)
+  transactions: [
+    { date: '2026-01-01', amount: 100, category: 'Dental' },
+    { date: '2026-03-03', amount: 200, category: 'Dental' },
+    { date: '2026-03-04', amount: 150, category: 'Vision' },
+    { date: '2026-03-05', amount: 120, category: 'Prescriptions' },
+    { date: '2026-03-06', amount: 100, category: 'Medical devices' },
+    { date: '2026-03-07', amount: 80, category: 'Mental health' },
+    { date: '2026-03-08', amount: 49, category: 'First aid' },
+    { date: '2026-03-09', amount: 30, category: 'Other' },
+  ],
 };
 
 // Same account, year=2025, balance_type=spent (past year: no budgets, no notice)

@@ -14,6 +14,10 @@ import { formatLeft } from '../src/utils/format';
 import { ACCOUNTS, FSA001_2025, FSA001_2026, FSA002_GRACE, FSA005_EXCEEDED, USER_ID } from './fixtures';
 import { SETUP_2026 } from './budgetFixtures';
 
+// These tests read the Graph view (the number beside the chart); the dashboard opens on
+// By category unless Graph was picked before, so start each test with Graph picked.
+beforeEach(() => { window.localStorage.setItem('carewise-spending-chart', JSON.stringify('graph')); });
+
 const OVERSPENT = { ...FSA005_EXCEEDED.budgets[0], over_by: 350 };
 
 describe('overspent budgets: $0 left plus an explicit alert', () => {
@@ -27,14 +31,15 @@ describe('overspent budgets: $0 left plus an explicit alert', () => {
   it('dashboard row: $0 left in red and "Over budget by $350"', () => {
     render(<BudgetList budgets={[OVERSPENT]} planYear={2026} />);
     const row = screen.getByTestId('budget-b-fsa005-dental');
-    expect(row).toHaveTextContent('$850 of $500 · $0 left');
-    expect(within(row).getByText('$0 left')).toHaveClass('is-over');
+    expect(screen.getByTestId('left-b-fsa005-dental')).toHaveTextContent('$0');
+    expect(screen.getByTestId('left-b-fsa005-dental')).toHaveClass('is-over');
+    expect(row).toHaveTextContent('$350 over');
     expect(within(row).getByRole('status')).toHaveTextContent('⚠ Over budget by $350');
   });
 
   it('dashboard row: a stray negative remaining still shows $0 left', () => {
     render(<BudgetList budgets={[{ ...OVERSPENT, remaining: -350 }]} planYear={2026} />);
-    expect(screen.getByTestId('budget-b-fsa005-dental')).toHaveTextContent('$0 left');
+    expect(screen.getByTestId('left-b-fsa005-dental')).toHaveTextContent('$0');
     expect(screen.getByTestId('budget-b-fsa005-dental')).not.toHaveTextContent('-$350');
   });
 
@@ -118,8 +123,8 @@ describe('dashboard category names link to their products (Remaining view only)'
     await screen.findByTestId('budget-b-fsa001-dental');
     await userEvent.click(screen.getByRole('tab', { name: 'Remaining' }));
     await screen.findByRole('link', { name: 'Dental' });
-    await userEvent.click(screen.getByRole('button', { name: '2025' }));
-    await waitFor(() => expect(screen.getByTestId('balance-spent')).toHaveTextContent('$1,840'));
+    await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Plan year' }), '2025');
+    await waitFor(() => expect(screen.getByTestId('balance-remaining')).toHaveTextContent('$160'));  // still Remaining
     expect(screen.queryByRole('link', { name: 'Dental' })).not.toBeInTheDocument();
   });
 });

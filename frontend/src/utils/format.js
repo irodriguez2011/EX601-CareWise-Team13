@@ -36,21 +36,35 @@ export const DONUT_TYPES = [
 
 /**
  * Fixed colour per category (colour follows the category, never its rank).
- * Wireframe hues, stepped into the dark-surface lightness band and checked with the
- * dataviz palette validator. "Other" is neutral grey so it can't be confused with
+ * The design system's cat-* tokens (src/tokens.css): each has a light and a dark value, so
+ * the colours follow the theme. Checked with the dataviz palette validator. "Other" is neutral grey so it can't be confused with
  * Medical devices.
  */
 export const CATEGORY_COLORS = {
-  Dental: '#E0700E',
-  Vision: '#1C9FD2',
-  Prescriptions: '#E23A7F',
-  'Medical devices': '#8C6EF0',
-  'Mental health': '#169C7E',
-  'First aid': '#AF8A18',
-  Other: '#8B93A7',
+  Dental: 'var(--cat-dental)',
+  Vision: 'var(--cat-vision)',
+  Prescriptions: 'var(--cat-rx)',
+  'Medical devices': 'var(--cat-devices)',
+  'Mental health': 'var(--cat-mental)',
+  'First aid': 'var(--cat-firstaid)',
+  Other: 'var(--cat-other)',
 };
-export const UNKNOWN_CATEGORY_COLOR = '#6B7591';
-export const NOT_BUDGETED_COLOR = '#3A4670';
+export const UNKNOWN_CATEGORY_COLOR = 'var(--cat-other)';
+export const NOT_BUDGETED_COLOR = 'var(--cat-none)';
+
+/** Line icon per category (src/components/Icon.jsx). */
+export const CATEGORY_ICONS = {
+  Dental: 'smile',
+  Vision: 'glasses',
+  Prescriptions: 'pill',
+  'Medical devices': 'package',
+  'Mental health': 'brain',
+  'First aid': 'firstaid',
+  Other: 'package',
+};
+export function iconFor(category) {
+  return CATEGORY_ICONS[category] ?? 'package';
+}
 
 export function colorFor(category) {
   return CATEGORY_COLORS[category] ?? UNKNOWN_CATEGORY_COLOR;

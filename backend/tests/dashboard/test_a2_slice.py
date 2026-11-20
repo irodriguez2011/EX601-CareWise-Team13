@@ -81,6 +81,9 @@ class RecordingView:
     def show_budgets(self, budgets, amounts_spent):
         pass
 
+    def show_transactions(self, plan_year, transactions):
+        pass
+
     def show_history(self, plan_years, amounts_spent):
         self.history = (plan_years, amounts_spent)
         self.order.append("history")

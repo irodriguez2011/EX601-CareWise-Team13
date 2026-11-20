@@ -24,29 +24,28 @@ export default function ProductCard({
   const overBy = centsToText(toCents(product.price) * quantity - toCents(leftAfterPlan));
   return (
     <li className="products-card">
-      {photo ? (
-        // Decorative: a stock photo of the product type; the name right below says what it is.
-        // If it can't load, the placeholder below shows instead of a broken-image icon.
-        <img className="products-card__image products-card__photo" src={photo} alt=""
-          loading="lazy" width="480" height="320" data-testid={`photo-${product.product_id}`}
-          onError={() => setPhotoFailed(true)} />
-      ) : (
-        <div className="products-card__image" aria-hidden="true">image</div>
-      )}
-      <h3 className="products-card__name">{name}</h3>
-      <p className="products-card__desc">{product.description}</p>
-      <a className="products-card__store" href={fsaStoreSearchUrl(name)}
-        target="_blank" rel="noopener noreferrer"
-        aria-label={`Find ${name} on FSA Store (opens in a new tab)`}>
-        Find on FSA Store <span aria-hidden="true">↗</span>
-      </a>
-      <div className="products-card__row">
-        <span className="products-card__price">{formatUsd(product.price)}</span>
-        <span className="products-badge">✓ FSA eligible</span>
+      <div className="products-card__media">
+        {photo ? (
+          // Decorative: a stock photo of the product type; the name right below says what it is.
+          // If it can't load, the placeholder below shows instead of a broken-image icon.
+          <img className="products-card__image products-card__photo" src={photo} alt=""
+            loading="lazy" width="480" height="320" data-testid={`photo-${product.product_id}`}
+            onError={() => setPhotoFailed(true)} />
+        ) : (
+          <div className="products-card__image" aria-hidden="true">image</div>
+        )}
+        {plannedQuantity > 0 && (
+          <p className="products-card__planned">✓ In your plan × {plannedQuantity}</p>
+        )}
       </div>
-      {plannedQuantity > 0 && (
-        <p className="products-card__planned">✓ In your plan × {plannedQuantity}</p>
-      )}
+      <div className="products-card__body">
+        <h3 className="products-card__name">{name}</h3>
+        <p className="products-card__desc">{product.description}</p>
+        <div className="products-card__row">
+          <span className="products-card__price">{formatUsd(product.price)}</span>
+          <span className="products-badge">✓ FSA eligible</span>
+        </div>
+      </div>
       {!readOnly && (
         <>
           <div className="products-card__actions">
@@ -58,12 +57,21 @@ export default function ProductCard({
             </button>
           </div>
           {error && <p className="products-card__error" role="alert">{error}</p>}
+        </>
+      )}
+      <div className="products-card__foot">
+        {!readOnly && (
           <p className={`products-card__fit ${fits ? 'is-fit' : 'is-over'}`}
             data-testid={`fit-${product.product_id}`}>
             {fits ? 'Fits what is left' : `Over plan by ${formatUsd(overBy)}`}
           </p>
-        </>
-      )}
+        )}
+        <a className="products-card__store" href={fsaStoreSearchUrl(name)}
+          target="_blank" rel="noopener noreferrer"
+          aria-label={`Find ${name} on FSA Store (opens in a new tab)`}>
+          FSA Store <span aria-hidden="true">↗</span>
+        </a>
+      </div>
     </li>
   );
 }

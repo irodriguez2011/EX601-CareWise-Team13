@@ -1,16 +1,41 @@
 import { render, screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import BudgetList from '../src/components/BudgetList';
 import { FSA001_2026, FSA005_EXCEEDED } from './fixtures';
 
 describe('BudgetList (FR-05, DASH-ADR-002: read-only flags)', () => {
-  it('lists budgets largest spend first with "$x of $y · $z left"', () => {
+  const names = () => [...document.querySelectorAll('.budgets__name')].map((n) => n.textContent);
+
+  it('lists budgets largest spend first: status, spent, budget, % used and left', () => {
     render(<BudgetList budgets={FSA001_2026.budgets} planYear={2026} />);
     expect(screen.getByRole('heading')).toHaveTextContent('Category budgets 2026');
-    const rows = screen.getAllByRole('listitem');
-    expect(rows.map((r) => r.querySelector('.budgets__name').textContent)).toEqual([
+    expect(names()).toEqual([
       'Dental', 'Vision', 'Prescriptions', 'Medical devices', 'Mental health', 'First aid', 'Other',
     ]);
-    expect(rows[0]).toHaveTextContent('$300 of $400 · $100 left');
+    const dental = within(screen.getByTestId('budget-b-fsa001-dental'));
+    expect(dental.getByText('Alert')).toHaveClass('cw-badge--alert');
+    expect(screen.getByTestId('spent-b-fsa001-dental')).toHaveTextContent('$300');
+    expect(screen.getByTestId('amount-b-fsa001-dental')).toHaveTextContent('$400');
+    expect(dental.getByText('75%')).toBeInTheDocument();
+    expect(screen.getByTestId('left-b-fsa001-dental')).toHaveTextContent('$100');
+    expect(within(screen.getByTestId('budget-b-fsa001-vision')).getByText('On track')).toBeInTheDocument();
+  });
+
+  it('Sort switches between most spent and % used', async () => {
+    render(<BudgetList budgets={FSA001_2026.budgets} planYear={2026} />);
+    await userEvent.click(screen.getByRole('button', { name: /Sort: Most spent/ }));
+    expect(names().slice(0, 3)).toEqual(['Dental', 'Vision', 'Medical devices']);   // 75%, 60%, 50%
+    expect(screen.getByRole('button', { name: /Sort: % used/ })).toBeInTheDocument();
+  });
+
+  it('adds a Not budgeted row for spending outside every budget, and Manage opens setup', () => {
+    const budgets = FSA001_2026.budgets.slice(0, 1);                     // Dental only
+    render(<BudgetList budgets={budgets} planYear={2026} balance={FSA001_2026.balance}
+      transactions={FSA001_2026.transactions} setupHref="/budget-setup" />);
+    const row = screen.getByTestId('not-budgeted');
+    expect(row).toHaveTextContent('Not budgeted: Vision, Prescriptions, Medical devices, Mental health, First aid, Other');
+    expect(row).toHaveTextContent('$529 spent');
+    expect(screen.getByRole('link', { name: 'Manage' })).toHaveAttribute('href', '/budget-setup');
   });
 
   it('shows the threshold alert only when the API flag is set', () => {
@@ -31,7 +56,9 @@ describe('BudgetList (FR-05, DASH-ADR-002: read-only flags)', () => {
     expect(screen.getByText('⚠ Budget exceeded')).toBeInTheDocument();
     expect(screen.queryByText(/threshold reached/)).not.toBeInTheDocument();
     expect(screen.getByTestId('budget-fill-b-fsa005-dental').style.width).toBe('100%');
-    expect(screen.getByTestId('budget-b-fsa005-dental')).toHaveTextContent('$850 of $500 · $0 left');  // DASH-ADR-016
+    expect(screen.getByTestId('spent-b-fsa005-dental')).toHaveTextContent('$850');
+    expect(screen.getByTestId('left-b-fsa005-dental')).toHaveTextContent('$0');  // DASH-ADR-016
+    expect(within(screen.getByTestId('budget-b-fsa005-dental')).getByText('Exceeded')).toBeInTheDocument();
   });
 
   it('shows an empty state; "Set up a budget" is disabled without a link', () => {
