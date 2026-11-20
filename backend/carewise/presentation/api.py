@@ -148,8 +148,10 @@ def get_dashboard(user_id: str, account_id: str, year: int | None = None,
     except PermissionError as error:
         raise HTTPException(status_code=403, detail=str(error))
     account = accounts.find_account(account_id)
+    user = accounts.find_user(user_id)       # the owner: open_dashboard checked it (I3)
     return {"account": {"account_id": account.account_id,
                         "account_number": account.account_number},
+            "user": {"user_id": user.user_id, "name": user.name} if user else None,
             **view.to_dict()}
 
 

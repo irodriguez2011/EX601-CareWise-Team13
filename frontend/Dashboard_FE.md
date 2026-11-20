@@ -29,7 +29,7 @@ Optional settings (copy `.env.example` to `.env`):
 
 Demo dates: add `?as_of=YYYY-MM-DD` to the page URL to fix "today" on the backend.
 * `?as_of=2026-10-16`: FSA001 shows "$1,171 will expire in 76 days on Dec 31, 2026."
-* `?as_of=2027-01-10` with Alex Rivera (FSA007): grace-period notice for 2026, deadline Mar 31, 2027.
+* `?as_of=2027-01-10` with Alex Rivera (FSA007): "$600 will expire on Mar 31, 2027 after 80 days grace period ends." (money left from 2026; there is no separate grace-period line under the bars).
 
 Test person: there is no login yet, so add `?user_id=...` to pick whose account loads.
 Each person has exactly one FSA account.
@@ -75,9 +75,11 @@ Addresses are in `src/routes.js` (`budgetSetupHref`, `dashboardHref`).
 | Deadline notice above the dashboard (90-day window, annual deadline first, then grace end) | FR-03, FR-04, DASH-ADR-010 | `deadline_notice` |
 | Over-limit notice right below it: "You have spent over $X of the YYYY allowable FSA total. Please check your account." | gap G1, DASH-ADR-016 | `over_limit_notices` |
 | Spent and Total bars | FR-01 | `balance` |
-| Grace-period line (only during an active grace period) | FR-04 / G4 | `grace_balance` |
+| ~~Grace-period line~~ removed: grace-period money shows only in the deadline notice ("$600 will expire on Mar 31, 2027 after 80 days grace period ends.") | FR-04, DASH-ADR-017 | (`grace_balance` still sent, not shown) |
+| "Welcome back, Maria!" below the subtitle (first name of whose account is shown) | demo clarity | `user.name` |
 | Spent / Remaining tabs with a donut by category | FR-01 (balance type) | `balance`, `budgets[].spent/remaining` |
 | Category budgets with threshold tick and alert / exceeded line (read-only) | FR-05, DASH-ADR-002 | `budgets[]` |
+| Small Spent / Remaining switch under "Category budgets", in sync with the donut tabs (same setting) | FR-01 (balance type) | page state |
 | Past years: current year + up to 3 earlier years | FR-02, ADR-001 | `plan_year`, `history[]` |
 | Account selector | FR-01 | `/api/accounts` |
 | Error message + Retry; errors logged | DASH-ADR-015 | HTTP status / `detail` |

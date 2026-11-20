@@ -319,6 +319,7 @@ class DeadlineNotification:
         self.deadline: date | None = None
         self.amount_remaining: Decimal | None = None
         self.days_left: int | None = None
+        self.in_grace_period = False
         self._applies = False
 
     def evaluate(self, plan_year: PlanYear, amount_remaining: Decimal,
@@ -328,7 +329,9 @@ class DeadlineNotification:
         as_of = as_of or date.today()
         deadline = plan_year.end_date
         grace = plan_year.grace_period
-        if grace is not None and as_of > plan_year.end_date and grace.is_active(as_of):
+        self.in_grace_period = (
+            grace is not None and as_of > plan_year.end_date and grace.is_active(as_of))
+        if self.in_grace_period:
             deadline = grace.end_date  # approved grace period: its end is the deadline
         self.deadline = deadline
         self.amount_remaining = amount_remaining
@@ -349,5 +352,13 @@ class DeadlineNotification:
         else:
             when = f"in {self.days_left} days"
         d = self.deadline
+        on = f"{d:%b} {d.day}, {d.year}"
         # DASH-ADR-017: one sentence, e.g. "$1,171 will expire in 76 days on Dec 31, 2026."
-        return f"{money} will expire {when} on {d:%b} {d.day}, {d.year}."
+        # Money left from a plan year in its grace period:
+        # "$600 will expire on Mar 31, 2027 after 80 days grace period ends."
+        if self.in_grace_period:
+            if self.days_left == 0:
+                return f"{money} will expire today on {on} when the grace period ends."
+            days = "1 day" if self.days_left == 1 else f"{self.days_left} days"
+            return f"{money} will expire on {on} after {days} grace period ends."
+        return f"{money} will expire {when} on {on}."

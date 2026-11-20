@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Dashboard from '../src/components/Dashboard';
 import { ApiError } from '../src/api/dashboardApi';
@@ -110,6 +110,40 @@ describe('Dashboard page (Screen 1)', () => {
     expect(screen.queryByRole('link', { name: /Eligible Products/ })).not.toBeInTheDocument();
   });
 
+  it('greets the user by first name below the subtitle', async () => {
+    const api = makeApi({ fetchDashboard: vi.fn(() => Promise.resolve(
+      { ...FSA001_2026, user: { user_id: USER_ID, name: 'Maria Santos' } })) });
+    render(<Dashboard userId={USER_ID} api={api} />);
+    const welcome = await screen.findByTestId('welcome');
+    expect(welcome).toHaveTextContent(/^Welcome back, Maria!$/);
+    const subtitle = screen.getByText('FSA balance and category budgets');
+    // eslint-disable-next-line no-bitwise
+    expect(subtitle.compareDocumentPosition(welcome) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('shows no greeting when the API sends no user', async () => {
+    render(<Dashboard userId={USER_ID} api={makeApi()} />);
+    await screen.findByRole('alert');
+    expect(screen.queryByTestId('welcome')).not.toBeInTheDocument();
+  });
+
+  it('the budget panel Spent | Remaining switch and the donut tabs stay in sync', async () => {
+    const api = makeApi();
+    render(<Dashboard userId={USER_ID} api={api} />);
+    await screen.findByRole('alert');
+    const panel = within(screen.getByRole('group', { name: 'Budget view' }));
+    expect(panel.getByRole('button', { name: 'Spent' })).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(panel.getByRole('button', { name: 'Remaining' }));          // panel -> donut
+    await waitFor(() => expect(screen.getByRole('tab', { name: 'Remaining' })).toHaveAttribute('aria-selected', 'true'));
+    expect(api.fetchDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ balanceType: 'remaining' }));
+    expect(panel.getByRole('button', { name: 'Remaining' })).toHaveAttribute('aria-pressed', 'true');
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Spent' }));                // donut -> panel
+    await waitFor(() => expect(panel.getByRole('button', { name: 'Spent' })).toHaveAttribute('aria-pressed', 'true'));
+    expect(panel.getByRole('button', { name: 'Remaining' })).toHaveAttribute('aria-pressed', 'false');
+  });
+
   it('clicking a past year loads that year and keeps the year row', async () => {
     const api = makeApi();
     render(<Dashboard userId={USER_ID} api={api} />);
@@ -127,14 +161,16 @@ describe('Dashboard page (Screen 1)', () => {
     render(<Dashboard userId={USER_ID} api={api} />);
     await screen.findByRole('alert');
     await userEvent.selectOptions(screen.getByRole('combobox', { name: 'Account' }), 'FSA002');
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('on Mar 31, 2027.'));
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('on Mar 31, 2027 after 75 days grace period ends.'));
     expect(api.fetchDashboard).toHaveBeenLastCalledWith(expect.objectContaining({ accountId: 'FSA002', year: null }));
   });
 
-  it('shows the grace-period balance line when the API sends one', async () => {
+  it('grace-period money shows only in the deadline notice, not as a balance line', async () => {
     const api = makeApi({ fetchDashboard: vi.fn(() => Promise.resolve(WITH_GRACE_BALANCE)) });
     render(<Dashboard userId={USER_ID} api={api} />);
-    expect(await screen.findByTestId('grace-balance')).toHaveTextContent('2025 grace period · $1,000 left');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      '$1,500 will expire on Mar 31, 2027 after 75 days grace period ends.');
+    expect(screen.getByRole('region', { name: 'FSA balance' })).not.toHaveTextContent(/grace period/);
   });
 
   it.each([

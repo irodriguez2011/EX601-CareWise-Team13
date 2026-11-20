@@ -2,9 +2,12 @@
 // The text comes from DeadlineNotification.build_message() on the backend, which already
 // applies the 90-day window and the annual-then-grace rule (DASH-ADR-010). It is only split
 // for display (DASH-ADR-017): "$1,171 will expire in 76 days" (bold) + "on Dec 31, 2026."
+// In a grace period: "$600 will expire on Mar 31, 2027" (bold) + "after 80 days grace period ends."
 // When the backend sends null (no active notice, or the final deadline passed) nothing renders.
 export function splitNotice(message) {
-  const cut = message.lastIndexOf(' on ');
+  // grace period: "… on Mar 31, 2027 | after 80 days grace period ends." (or "| when the …")
+  const grace = [' after ', ' when '].map((w) => message.indexOf(w)).filter((i) => i > 0);
+  const cut = grace.length ? Math.min(...grace) : message.lastIndexOf(' on ');
   if (cut === -1) return [message, ''];
   return [message.slice(0, cut), message.slice(cut + 1)];
 }

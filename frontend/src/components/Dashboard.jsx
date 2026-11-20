@@ -87,6 +87,11 @@ export default function Dashboard({
           <div>
             <h1>Dashboard</h1>
             <p className="muted">FSA balance and category budgets</p>
+            {data?.user?.name && (
+              <p className="dashboard__welcome" data-testid="welcome">
+                Welcome back, {data.user.name.split(' ')[0]}!
+              </p>
+            )}
           </div>
           <AccountSelector accounts={accounts} selectedId={accountId} onSelect={selectAccount} />
         </header>
@@ -106,13 +111,14 @@ export default function Dashboard({
 
         {data && !error && (
           <>
-            <BalanceBars balance={data.balance} graceBalance={data.grace_balance}
+            <BalanceBars balance={data.balance}
               showingSpent={balanceType === 'spent'} onShowSpent={() => setBalanceType('spent')} />
             {data.balance && (
               <div className="panels">
                 <CategoryDonut budgets={data.budgets} balance={data.balance}
                   balanceType={balanceType} onChangeType={setBalanceType} />
                 <BudgetList budgets={data.budgets} planYear={data.plan_year}
+                  balanceType={balanceType} onChangeType={setBalanceType}
                   setupHref={budgetSetupHref({ userId, accountId, year: data.plan_year }, search)}
                   editHref={data.plan_year === currentYear   // history years are read-only
                     ? (b) => budgetSetupHref(

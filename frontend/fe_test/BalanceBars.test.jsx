@@ -16,12 +16,10 @@ describe('BalanceBars (FR-01)', () => {
     expect(screen.getByTestId('bar-spent').style.width).toBe('100%');
   });
 
-  it('shows the grace-period year only when the API sends one', () => {
-    const { rerender } = render(<BalanceBars balance={{ total: 1, spent: 0, remaining: 1 }} graceBalance={null} />);
-    expect(screen.queryByTestId('grace-balance')).not.toBeInTheDocument();
-    rerender(<BalanceBars balance={{ total: 1, spent: 0, remaining: 1 }}
+  it('never shows a grace-period line (the deadline notice covers it)', () => {
+    render(<BalanceBars balance={{ total: 1, spent: 0, remaining: 1 }}
       graceBalance={{ plan_year: 2025, total: 1500, spent: 500, remaining: 1000 }} />);
-    expect(screen.getByTestId('grace-balance')).toHaveTextContent('2025 grace period · $1,000 left of $1,500');
+    expect(screen.queryByText(/grace period/)).not.toBeInTheDocument();
   });
 
   it('shows an empty state when no plan year is active', () => {
