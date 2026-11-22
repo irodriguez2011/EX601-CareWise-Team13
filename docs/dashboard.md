@@ -1,11 +1,38 @@
-# CareWise: dashboard slice (Python backend)
+# CareWise: dashboard slice
 
-FSA balance dashboard: balance (total, spent, remaining), up to 3 earlier plan
-years, deadline notice (including the 90-day grace period) and the category
-budgets with their alert flags. Built from Checkpoint 1 (EX601 Team 13); the
-PDF is the design guide for names, signatures and rules. Every place this code
-differs from it is listed in [Changes from Checkpoint 1](#changes-from-checkpoint-1),
-and each decision has its own record in [`adr/`](adr/README.md).
+FSA balance dashboard (Screen 1). Requirements:
+- User views their FSA account balance (total, spent, remaining) and its history
+  (current plan year plus up to 3 earlier plan years).
+- FSA annual deadline notification, including an approved grace period
+  (e.g. "$500 will expire in 30 days on Dec 31, 2026.").
+
+The slice also shows the category budgets with their alert flags. Built from
+Checkpoint 1 (EX601 Team 13); the PDF is the design guide for names, signatures
+and rules. Every place this code differs from it is listed in
+[Changes from Checkpoint 1](#changes-from-checkpoint-1), and each decision has
+its own record in [`adr/`](adr/README.md). How the slice got to this design is in
+[History](#history).
+
+## Current design (as of 2026-11-21)
+* **Backend** (Python, FastAPI): `DashboardController.open_dashboard` returns the
+  plan year and its dates, balance (total, spent, remaining; spent and remaining
+  derived from transactions, remaining never below $0), up to 3 earlier years,
+  the deadline notice, over-limit notices, the category budgets with read-only
+  `threshold_reached` / `exceeded` flags, the transactions of the year (date,
+  amount, category) for the spending chart, and the account owner's name.
+* **Deadline notice**: shown in the last 90 days; annual deadline first, the grace
+  period end only after the annual deadline has passed (DASH-ADR-010). One
+  sentence: "$1,171 will expire in 76 days on Dec 31, 2026."; during a grace
+  period: "$600 will expire on Mar 31, 2027 after 80 days grace period ends."
+  (DASH-ADR-017).
+* **Frontend** (React, `frontend/`): top bar with theme switch (light/dark),
+  sidebar, "Welcome back, <first name>!", deadline and over-limit notices, a
+  spending card (Spent and Remaining on the same chart), the Spent/Remaining
+  donut by category, read-only category budgets with an Edit link to Budget
+  setup and a Spent/Remaining switch kept in sync with the donut, and the
+  past-years selector. Details: [`frontend/Dashboard_FE.md`](../frontend/Dashboard_FE.md).
+* **Data**: PostgreSQL schema and dummy data in `sql/`, exported to a cached JSON
+  copy in the FDX layout (`data/*.json`), which the API reads by default.
 
 ## Setup (macOS, VS Code)
 ```bash
@@ -71,8 +98,9 @@ The React dashboard (Screen 1) is in [`frontend/`](../frontend/Dashboard_FE.md);
 `frontend/fe_test/`. API errors are logged to `logs/api.log` (DASH-ADR-015).
 
 ## Not built yet
-Budget setup and alert storage (Nathan), products page (Isamar), login, real FSA
-account linking (out of scope, Checkpoint 1 Section 1.3).
+Login and real FSA account linking (out of scope, Checkpoint 1 Section 1.3).
+Budget setup (Nathan) and the Products page (Isamar) are built in their own
+slices; the dashboard links to Budget setup for every budget change.
 
 ---
 
@@ -107,7 +135,8 @@ have it, but differently. **Decision** = a choice the PDF leaves open.
 | 13 | JSON cache | "Cached JSON file" (Section 6.2; ADR-001 in `lim_a1_v3.pdf`); no layout given | FDX (Financial Data Exchange) layout, field names unverified; no live FDX call | Changed | [013](adr/DASH-ADR-013-json-follows-fdx.md) |
 | 14 | Shared domain | Section 6.2: one set of entities and repository interfaces shared by all three slices | One `CategoryBudget`, `SpendingCategory`, `Transaction` and `FSAAccount` in `domain/models.py`; `BudgetRepository`/`AlertRepository` in `domain/repositories.py`; `plan_years.year_number` renamed `year`; `update_budget` back on `CategoryBudget` | Changed | [014](adr/DASH-ADR-014-one-shared-domain.md) |
 | 15 | Error logging | Not described | Frontend error log + Retry; backend writes 4xx/5xx to `logs/api.log` | Added | [015](adr/DASH-ADR-015-error-log.md) |
-| 17 | Deadline notice wording | Screen 1 wireframe: "$500 expires in 30 days. Deadline Dec 31, 2026."; FR-03 example: "$500 remaining will expire on Dec 30, 2026" | One sentence: "$1,171 will expire in 76 days on Dec 31, 2026." | Changed | [017](adr/DASH-ADR-017-deadline-notice-wording.md) |
+| 16 | Refunds and overspending | FR-01: remaining = total - spent; refunds and overspending not described | Remaining is never negative (budgets too, "$0 left"); a refund (`CREDIT`) reduces spent; overspending shows "You have spent over $X of the YYYY allowable FSA total. Please check your account." | Decision | [016](adr/DASH-ADR-016-refunds-and-overspending.md) |
+| 17 | Deadline notice wording | Screen 1 wireframe: "$500 expires in 30 days. Deadline Dec 31, 2026."; FR-03 example: "$500 remaining will expire on Dec 30, 2026" | One sentence: "$1,171 will expire in 76 days on Dec 31, 2026."; in a grace period: "$600 will expire on Mar 31, 2027 after 80 days grace period ends."; the separate grace-period balance line was removed | Changed | [017](adr/DASH-ADR-017-deadline-notice-wording.md) |
 
 Smaller differences that were found but **not** decided in this review (the code
 already behaved this way):
@@ -143,3 +172,23 @@ No FDX endpoint is called.
 | debit / credit | `...debitCreditMemo` = `DEBIT` or `CREDIT` | `CREDIT` is a refund: read as a negative amount that reduces spent (net spent never below 0, DASH-ADR-016) |
 | balances | not stored | spent and remaining are derived from transactions (ADR-003 in the PDF) |
 | paging | not included | |
+
+---
+
+## History
+How the dashboard slice came to this design. Dates are merge dates on `main`.
+
+| Date | PR | What changed |
+|---|---|---|
+| 2026-10-03 | (design) | The dashboard-only design (`lim_a1_v3.pdf`) limits history to the current plan year and up to 3 earlier years; custom date ranges (MMDDYYYY to MMDDYYYY) were dropped to keep the dashboard controller focused on annual balances (its ADR-001). Data comes from the database through a cached JSON copy. |
+| 2026-10-16 | #1 | First `Dashboard.MD`: the two requirements and that ADR. |
+| 2026-11-02 | #11, #12 | Dashboard slice code (domain, data, presentation), SQL schema and seed data, ADRs (DASH-ADR-001 to 013) and `dashboard_update.md`. Tests trimmed to the A2 test design (`test_a2_slice.py`). |
+| 2026-11-04 | #14 | Grace-period fix: a year in its grace period stays on the dashboard with its balance and deadline notice and is not listed in history until the grace period ends. Code moved to `backend/`, docs to `docs/`, CI workflow added. |
+| 2026-11-16 | #15 | One shared domain model for dashboard, budget and products (DASH-ADR-014); `plan_years.year_number` renamed `year`. |
+| 2026-11-16 | #16 | React dashboard front end (Screen 1) and API error logging (DASH-ADR-015). |
+| 2026-11-17 | #21 | Dashboard budgets link to Budget setup (Edit). Remaining never negative, over-limit notice, refunds reduce spent (DASH-ADR-016). |
+| 2026-11-17 | #22 | Dummy data trimmed to 4 personas, one FSA account each. Spent bar switches the donut to Spent. Deadline notice becomes one sentence (DASH-ADR-017). |
+| 2026-11-19 | #23 | Budget/dashboard/products integration fixes (overspent display, account switching, past years locked on Budget setup). |
+| 2026-11-19 | #24 | Grace-period money shown only in the deadline notice (new wording, grace balance line removed); "Welcome back, <first name>!"; Spent/Remaining switch on Category budgets. |
+| 2026-11-20 | #26, #27 | UI redesign: design system, dark mode, top bar, spending card with a spending chart (API adds `plan_dates` and `transactions`); Spent and Remaining share the same chart. |
+| 2026-11-21 | | `Dashboard.MD` and `dashboard_update.md` combined into this file. |

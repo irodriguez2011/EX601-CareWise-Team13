@@ -5,7 +5,7 @@
 **Deciders:** Isamar Rodriguez (Products slice). Needs sign-off from Nathan Bui (Category budgets: meaning of "remaining") and Serena Lim (Dashboard: shows "remaining").
 **Scope:** MVP only. Checkpoint 1 Section 4 lists the MVP as FR-01, FR-05, FR-06, FR-08, FR-09, FR-11, FR-14 and FR-15. For this slice, that is FR-11, FR-14 and FR-15 (see "MVP scope for the Products page" below).
 **Checkpoint 1 version checked:** `Checkpoint_1_EX601-CareWise-Team13.docx (1).pdf` (2026-11-16) was compared with `Checkpoint_1_EX601-CareWise-Team13.docx.pdf` (2026-10-18). All 27 pages have identical text. The only rendered difference is a sub-pixel shift in the page-1 title. Nothing in this ADR depends on which version is used.
-**Related:** [Browse products slice and its ADR-001](../BrowseProducts.MD), [DASH-ADR-014](DASH-ADR-014-one-shared-domain.md), Checkpoint 1 Section 5 and Screen 3, A2 (`rodriguez_a2.pdf`)
+**Related:** [Browse products slice](../BrowseProducts.MD) and its [PRODUCTS-ADR-0001](PRODUCTS-ADR-0001-keep-fsa-eligibility-check-simple.md) (previously ADR-001), [DASH-ADR-014](DASH-ADR-014-one-shared-domain.md), Checkpoint 1 Section 5 and Screen 3, A2 (`rodriguez_a2.pdf`)
 
 ## Context
 
@@ -199,7 +199,7 @@ Edge cases the new method must handle (tests to write first):
 - **Harder:** the "fits" flag depends on spent, so the products endpoint has to call `SpendingService.get_budget_spent` for the budget. That is the same pattern the dashboard uses.
 - **To revisit:**
   - If the team later wants a hard cap on planning, that is a new requirement and a new ADR. Option C's costs above are the starting point.
-  - `docs/Budget.MD` (ADR-001, lines 34–47) still names `SpendingBudget`; it should say `CategoryBudget` (DASH-ADR-014).
+  - [BUDGET-ADR-002](BUDGET-ADR-002-no-budget-alert-strategy.md) (previously ADR-001 in `docs/Budget.MD`) still names `SpendingBudget`; it should say `CategoryBudget` (DASH-ADR-014).
 
 ## Found while checking (outside this decision, but they block the build)
 
@@ -228,4 +228,4 @@ Edge cases the new method must handle (tests to write first):
 9. [ ] Decide how planned purchases are stored after the MVP.
 10. [ ] Decide whether to add a "Find products" link on dashboard budget rows (Serena's `BudgetList.jsx`), now an optional shortcut.
 11. [ ] Serena: review the edits to her files (`App.jsx` route, Sidebar link + test, `api.py` router line and CORS) and update `frontend/Dashboard_FE.md` line 89.
-12. [ ] Nathan: rename `SpendingBudget` to `CategoryBudget` in `docs/Budget.MD`.
+12. [ ] Nathan: rename `SpendingBudget` to `CategoryBudget` in `docs/adr/BUDGET-ADR-002-no-budget-alert-strategy.md` (moved from `docs/Budget.MD`).

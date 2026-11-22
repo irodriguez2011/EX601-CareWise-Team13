@@ -13,6 +13,8 @@ A React and Python HSA budgeting app developed with AI-assisted software enginee
 ## Tech Stack
 - Frontend: React
 - Backend: Python
+- Database: PostgreSQL
+- API: Fast API, open banking JSON format
 - AI Integration: Assisted software engineering workflow
 ## Run the dashboard locally
 ```bash
@@ -25,5 +27,5 @@ uvicorn carewise.presentation.api:app --reload --app-dir backend
 cd frontend && npm install && npm run dev
 ```
 Tests: `pytest` (backend) and `cd frontend && npm test` (frontend, tests in `frontend/fe_test/`).
-Details: [`docs/dashboard_update.md`](docs/dashboard_update.md) and [`frontend/Dashboard_FE.md`](frontend/Dashboard_FE.md).
+Details: [`docs/dashboard.md`](docs/dashboard.md) and [`frontend/Dashboard_FE.md`](frontend/Dashboard_FE.md).
 Products page: [`frontend/Products_FE.md`](frontend/Products_FE.md).
