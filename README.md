@@ -13,6 +13,8 @@ A React and Python HSA budgeting app developed with AI-assisted software enginee
 ## Tech Stack
 - Frontend: React
 - Backend: Python
+- Database: PostgreSQL
+- API: Fast API, open banking JSON format
 - AI Integration: Assisted software engineering workflow
 ## Run the dashboard locally
 ```bash
